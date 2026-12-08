@@ -35,7 +35,7 @@ test('student journey: project, source, checked evidence, reload, export; anothe
   await a.getByLabel(/Research question/).fill(QUESTION);
   await a.getByRole('button', { name: 'Create project' }).click();
   await expect(a.getByRole('heading', { level: 1, name: title })).toBeVisible();
-  await expect(a.getByText(QUESTION)).toBeVisible();
+  await expect(a.locator('.wsQCard').getByText(QUESTION)).toBeVisible();
   const projectUrl = a.url();
   const projectId = projectUrl.split('/workspace/')[1];
   expect(await serious(a)).toEqual([]);

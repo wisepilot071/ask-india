@@ -42,6 +42,21 @@ Last updated: 8 Dec 2026.
 | Wikipedia article views | passed (local) | `/api/wikipedia`, `components/report/WikiCard.tsx`. Student picks the article; redirects resolve ("Toys" → "Toy"); daily series, all-access, user agent, UTC, gaps kept as null; chart, table and CSV. Live e2e `@live Wikipedia…`. "Toy", 90 days to 7 Dec 2026: 24,419 views. |
 | AI prompts and answers (Gemini) | passed | Labelled as generated; kept out of suggestion counts. |
 
+## Design pass: UI, charts and motion (8 Dec 2026)
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| Tokens (paper, ink, green, clay, gold, focus, source colours), Newsreader / Source Sans 3 / Noto, 8px rhythm, motion timings | passed (local) | `app/globals.css` top block; reduced motion sets every duration to 1ms. |
+| Home: "What are you researching?", Explore a topic / Find academic sources, examples run a search, website analysis link | passed (local) | `components/HomeSearch.tsx`; e2e `home: examples run a search`. |
+| Report: meta line, tabs All suggestions / Web / Video / Shopping / AI prompts, Wikipedia + Academic entry cards, list / table / topic wheel sharing one filter state, scroll and selection kept, filters sheet on phones | passed (local) | `components/report/Report.tsx`, `TopicWheel.tsx`; e2e `report: tabs, Amazon unavailable…` at 1366 and 360. |
+| Source details: side panel (desktop, under the masthead) / bottom sheet (phones), Save to project, Find evidence, Escape and focus return | passed (local) | `components/report/DetailPanel.tsx`; same e2e. |
+| Per-source states: "Amazon India is temporarily unavailable. … suggestions are ready." with a retry for that source only; no zero bar for a failed source | passed (local) | `SourceCompare.tsx`; e2e with a fixture where Amazon is unavailable. |
+| Wikipedia chart: date axis, "Daily article views", keyboard / pointer / tap tooltip, gaps break the line, prior-period dashed line, data table marks the day read, CSV | passed (local) | `WikiCard.tsx`; e2e `Wikipedia chart…`. |
+| Project page: question, counts and save status always in view; a citation opens and highlights its supporting passage | passed (local, signed in) | `app/workspace/[id]/page.tsx`; signed-in journey passes. |
+| axe (WCAG 2.0/2.1/2.2 A + AA, serious and critical) at 360, 768 and 1366 | passed (local) | `tests/e2e/redesign.spec.ts`; no horizontal scroll at 320px. |
+| Before / after screenshots at 360, 768 and 1440 | done | `docs/redesign/before/`, `docs/redesign/after/` (`node scripts/screens.mjs <dir>`). |
+| Explorer (website analysis) and secondary pages | not started | Still on the older styling. |
+
 ## Not started yet (next, in order)
 
 1. Signed-in journey on the Vercel Preview: previews sit behind Vercel sign-in, so this needs a protection-bypass secret or the owner running it. Locally it passes: "Do electronic toys improve preschool learning?" → DOI 10.1001/jamapediatrics.2015.3753 saved → altered excerpt refused, exact excerpt saved → note → reload → brief + BibTeX export → second account gets 404 on read/write and the page shows no project → owner deletes it.
@@ -50,4 +65,4 @@ Last updated: 8 Dec 2026.
 4. Phase 3: OpenAlex search plan + research log, dedupe across providers, permitted PDF ingestion, Unpaywall, Retraction Watch check, CSL citation engine (APA 7 / MLA 9 / Chicago / IEEE), evidence matrix.
 5. Phase 3: grounded AI ("Ask my sources") with passage IDs and verification; Promptfoo eval set (40+ cases).
 6. Collaboration: invite editor/viewer, revocable links.
-7. Phase 4–5: design pass (Newsreader/Source Sans 3), performance budgets, release checklist.
+7. Phase 4–5: restyle Explorer and secondary pages, performance budgets, release checklist.

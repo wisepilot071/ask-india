@@ -27,7 +27,7 @@ test('a report with no providers says so per source and shows no made-up numbers
   await expect(page.getByRole('heading', { name: 'No live data for this search right now' })).toBeVisible();
   // Counts are zero and nothing claims to be fresh.
   await expect(page.locator('.kpis4 .kv')).toHaveText(['0', '0', '0 of 7', '–']);
-  for (const name of ['All', 'AI Models', 'Search Engines', 'Social Media', 'Shopping']) {
+  for (const name of ['All suggestions', 'Web', 'Video', 'Shopping', 'AI prompts']) {
     await expect(page.getByRole('tab', { name: new RegExp('^' + name) })).toContainText('0');
   }
   await expect(page.locator('.prov')).toContainText('Google — not connected');

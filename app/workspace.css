@@ -60,3 +60,23 @@
   .wsGrid,.wsCols{grid-template-columns:1fr}
   .wsSide{position:static;order:2}
 }
+
+/* redesign: reading surface, question always in view, citations open their passage */
+.ws h1{font-weight:500}
+.ws h2{font-weight:500}
+.wsSide .card{background:var(--surface)}
+.wsQCard{background:var(--sand)!important;border-color:transparent!important}
+.wsQCard .eyebrow{margin:0}
+.wsQ.sm{font-size:18px}
+.wsCounts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;font-size:var(--fs-sm);color:var(--ink-2)}
+.wsCounts b{font:500 20px/1 var(--serif);color:var(--ink);margin-right:4px}
+.wsSaved{margin:0;min-height:20px}
+.wsStatus{position:sticky;top:72px;z-index:5}
+.wsStatus:not(:empty){background:var(--sage);color:var(--green);font-weight:600;padding:6px 12px;border-radius:var(--r);display:inline-block;animation:fadeIn var(--t-in) var(--ease)}
+.wsAbs{background:var(--paper);max-width:68ch}
+.wsSource h3:focus{outline:none}
+.wsSource h3:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.wsSource.cited{background:linear-gradient(90deg,#F4DB9C33,transparent 60%);border-radius:var(--r);padding-inline:10px;margin-inline:-10px}
+.cite{background:none;border:0;padding:0 2px;font:inherit;font-weight:700;color:var(--green);text-decoration:underline;text-underline-offset:3px;min-height:24px;cursor:pointer}
+.cite:hover{color:var(--green-hover)}
+.wsRows blockquote{background:#F4DB9C59;border-left-color:#805915}

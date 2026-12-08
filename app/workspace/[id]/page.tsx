@@ -26,6 +26,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
   const [d, setD] = useState<ProjectDetail | null>(null);
   const [err, setErr] = useState('');
   const [status, setStatus] = useState('');
+  const [passage, setPassage] = useState<{ sourceId: string; excerpt: string | null; n: number } | null>(null);
   const api = `/api/workspace/${id}`;
 
   const load = useCallback(async () => {
@@ -61,11 +62,22 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
       <div className="wsCols">
         <div className="wsMain">
           <Questions d={d} canEdit={canEdit} call={call} />
-          <Sources d={d} canEdit={canEdit} call={call} />
-          <EvidenceList d={d} canEdit={canEdit} call={call} />
+          <Sources d={d} canEdit={canEdit} call={call} passage={passage} />
+          <EvidenceList d={d} canEdit={canEdit} call={call} onShow={(sourceId, excerpt) => setPassage((p) => ({ sourceId, excerpt, n: (p?.n ?? 0) + 1 }))} />
           <Notes d={d} canEdit={canEdit} call={call} />
         </div>
-        <aside className="wsSide" aria-label="Export">
+        <aside className="wsSide" aria-label="Project summary and export">
+          <div className="card wsQCard">
+            <p className="eyebrow">Your question</p>
+            <p className="wsQ sm">{d.project.question || <span className="note">No research question yet.</span>}</p>
+            <ul className="wsCounts">
+              <li><b>{d.questions.length}</b> sub-question{d.questions.length === 1 ? '' : 's'}</li>
+              <li><b>{kept.length}</b> source{kept.length === 1 ? '' : 's'} kept</li>
+              <li><b>{d.evidence.length}</b> evidence</li>
+              <li><b>{d.notes.length}</b> note{d.notes.length === 1 ? '' : 's'}</li>
+            </ul>
+            <p className="note wsSaved">{status ? status : `All changes saved · ${fmt(d.project.updated_at)}`}</p>
+          </div>
           <div className="card">
             <h2>Export</h2>
             <p className="note">{kept.length} source{kept.length === 1 ? '' : 's'} kept · {d.evidence.length} evidence item{d.evidence.length === 1 ? '' : 's'}</p>
@@ -142,20 +154,39 @@ function Questions({ d, canEdit, call }: { d: ProjectDetail; canEdit: boolean; c
   );
 }
 
-function Sources({ d, canEdit, call }: { d: ProjectDetail; canEdit: boolean; call: Call }) {
+type Passage = { sourceId: string; excerpt: string | null; n: number } | null;
+
+function Sources({ d, canEdit, call, passage }: { d: ProjectDetail; canEdit: boolean; call: Call; passage: Passage }) {
   return (
     <section className="card" aria-labelledby="sh">
       <h2 id="sh">Sources <span className="count">{d.sources.length}</span></h2>
       {!d.sources.length && <p className="note">No sources yet. <Link href={`/sources?q=${encodeURIComponent(d.project.question || d.project.title)}`}>Search academic sources</Link> and press “Save to project”.</p>}
       <ol className="wsSources">
-        {d.sources.map((s) => <SourceItem key={s.id} s={s} d={d} canEdit={canEdit} call={call} />)}
+        {d.sources.map((s) => <SourceItem key={s.id} s={s} d={d} canEdit={canEdit} call={call} passage={passage?.sourceId === s.id ? passage : null} />)}
       </ol>
     </section>
   );
 }
 
-function SourceItem({ s, d, canEdit, call }: { s: SavedSource; d: ProjectDetail; canEdit: boolean; call: Call }) {
+/** The abstract with the cited excerpt marked. Matching ignores spacing and case, like the server check. */
+function Highlighted({ text, excerpt }: { text: string; excerpt: string | null }) {
+  if (!excerpt) return <>{text}</>;
+  const words = excerpt.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const m = new RegExp(words.join('\\s+'), 'i').exec(text);
+  if (!m) return <>{text}</>;
+  return <>{text.slice(0, m.index)}<mark>{m[0]}</mark>{text.slice(m.index + m[0].length)}</>;
+}
+
+function SourceItem({ s, d, canEdit, call, passage }: { s: SavedSource; d: ProjectDetail; canEdit: boolean; call: Call; passage: Passage }) {
   const r = s.record;
+  const itemRef = useRef<HTMLLIElement>(null);
+  const headRef = useRef<HTMLHeadingElement>(null);
+  const [absOpen, setAbsOpen] = useState(false);
+  useEffect(() => {
+    if (!passage) return;
+    setAbsOpen(true);
+    requestAnimationFrame(() => { itemRef.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); headRef.current?.focus({ preventScroll: true }); });
+  }, [passage]);
   const [adding, setAdding] = useState(false);
   const [reason, setReason] = useState(s.screening_reason || '');
   const [screen, setScreen] = useState<Screening>(s.screening);
@@ -164,12 +195,12 @@ function SourceItem({ s, d, canEdit, call }: { s: SavedSource; d: ProjectDetail;
   const warn = r.retracted || r.updates?.some((u) => /retract|concern/i.test(u.type));
   const link = r.doi ? doiUrl(r.doi) : r.landingUrl;
   return (
-    <li className={'wsSource' + (s.screening === 'excluded' ? ' out' : '')}>
-      <h3>{link ? <a href={link} target="_blank" rel="noopener noreferrer">{r.title}</a> : r.title}</h3>
+    <li ref={itemRef} className={'wsSource' + (s.screening === 'excluded' ? ' out' : '') + (passage ? ' cited' : '')}>
+      <h3 ref={headRef} tabIndex={-1}>{link ? <a href={link} target="_blank" rel="noopener noreferrer">{r.title}</a> : r.title}</h3>
       <p className="note">{inText(s)}{r.venue ? ` · ${r.venue}` : ''} · <b className={'acc ' + s.access}>{ACCESS[s.access]}</b>{r.openUrl && <> · <a href={r.openUrl} target="_blank" rel="noopener noreferrer">open copy</a></>}</p>
       {warn && <p className="err">This work has a retraction or concern notice. Check it before you rely on it.</p>}
       {r.abstract
-        ? <details><summary>Abstract (from {r.origins.abstract || r.provider})</summary><p ref={absRef} className="wsAbs">{r.abstract}</p></details>
+        ? <details open={absOpen} onToggle={(e) => setAbsOpen((e.currentTarget as HTMLDetailsElement).open)}><summary>Abstract (from {r.origins.abstract || r.provider})</summary><p ref={absRef} className="wsAbs"><Highlighted text={r.abstract} excerpt={passage?.excerpt ?? null} /></p></details>
         : <p className="note">No abstract was returned for this source, so excerpts cannot be checked. Read the paper and save your point without an excerpt.</p>}
       <p className="note">Saved {fmt(s.saved_at)} · record from {r.provider}, retrieved {r.fetchedAt.slice(0, 10)}</p>
       {canEdit ? (
@@ -227,7 +258,7 @@ function AddEvidence({ s, d, call, absRef, onDone }: { s: SavedSource; d: Projec
   );
 }
 
-function EvidenceList({ d, canEdit, call }: { d: ProjectDetail; canEdit: boolean; call: Call }) {
+function EvidenceList({ d, canEdit, call, onShow }: { d: ProjectDetail; canEdit: boolean; call: Call; onShow: (sourceId: string, excerpt: string | null) => void }) {
   const src = useMemo(() => new Map(d.sources.map((s) => [s.id, s])), [d.sources]);
   const q = useMemo(() => new Map(d.questions.map((x) => [x.id, x])), [d.questions]);
   return (
@@ -241,7 +272,7 @@ function EvidenceList({ d, canEdit, call }: { d: ProjectDetail; canEdit: boolean
             <li key={e.id} className={'rel-' + e.relation}>
               <span><b className="relTag">{RELATION_LABEL[e.relation]}</b> {e.claim}</span>
               {e.excerpt && <blockquote>“{e.excerpt}”</blockquote>}
-              <small className="note">{s ? inText(s) : 'source removed'} · {KIND_LABEL[e.kind]} {FROM_LABEL[e.excerpt_from]}{e.excerpt_from === 'abstract' ? ' (checked word for word)' : ''}{e.question_id && q.get(e.question_id) ? ` · for “${q.get(e.question_id)!.text.slice(0, 50)}”` : ''} · {e.review === 'approved' ? 'Approved' : 'Draft'}</small>
+              <small className="note">{s ? <button type="button" className="cite" onClick={() => onShow(s.id, e.excerpt_from === 'abstract' ? e.excerpt : null)} aria-label={`${inText(s)}: show the supporting passage`}>{inText(s)}</button> : 'source removed'} · {KIND_LABEL[e.kind]} {FROM_LABEL[e.excerpt_from]}{e.excerpt_from === 'abstract' ? ' (checked word for word)' : ''}{e.question_id && q.get(e.question_id) ? ` · for “${q.get(e.question_id)!.text.slice(0, 50)}”` : ''} · {e.review === 'approved' ? 'Approved' : 'Draft'}</small>
               {canEdit && <span className="wsBtns">
                 <button type="button" className="lnk" onClick={() => call('PATCH', '/items', { type: 'evidence', itemId: e.id, review: e.review === 'approved' ? 'draft' : 'approved' })}>{e.review === 'approved' ? 'Mark as draft' : 'Approve'}</button>
                 <button type="button" className="lnk" onClick={() => call('DELETE', `/items?type=evidence&itemId=${e.id}`, undefined, 'Evidence removed')}>Remove</button>

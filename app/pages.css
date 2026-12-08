@@ -30,13 +30,13 @@ textarea.f{border:1px solid var(--line);background:var(--bg);color:var(--ink);bo
 
 /* ---------- header menus ---------- */
 .menu{position:relative}
-.menu summary{list-style:none;color:#DDE3EA;border:1px solid #3A4659;border-radius:10px;padding:8px 12px;min-height:40px;font-size:14px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.menu summary{list-style:none;color:var(--ink);border:1px solid transparent;border-radius:var(--r);padding:8px 12px;min-height:44px;font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .menu summary::-webkit-details-marker{display:none}
 .menu summary::after{content:"▾";font-size:11px}
-.menu[open] summary,.menu summary:hover{background:#2E3A4D;color:#fff}
-.menuBox{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:230px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px #0003;padding:6px;display:grid}
+.menu[open] summary,.menu summary:hover{background:var(--sand);color:var(--ink)}
+.menuBox{position:absolute;right:0;top:calc(100% + 6px);z-index:50;min-width:230px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:var(--overlay);animation:fadeIn var(--t-in) var(--ease);padding:6px;display:grid}
 .nav .menuBox a,.nav .menuBox button{color:var(--ink);background:none;border:0;border-radius:8px;padding:9px 10px;text-align:left;justify-content:flex-start;min-height:38px;width:100%}
-.nav .menuBox a:hover,.nav .menuBox button:hover{background:var(--card);color:var(--ink)}
+.nav .menuBox a:hover,.nav .menuBox button:hover{background:var(--sage);color:var(--ink)}
 .menuNote{font-size:12px;color:var(--mut);padding:6px 10px;border-bottom:1px solid var(--line);margin-bottom:4px;overflow-wrap:anywhere}
 
 /* ---------- hero extras ---------- */
@@ -88,9 +88,9 @@ td.acts{white-space:nowrap}
 .hidList>div{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px dashed var(--line);padding:4px 0}
 
 /* ---------- dialog ---------- */
-.dlg{border:0;border-radius:18px;padding:0;max-width:min(560px,94vw);width:100%;background:var(--bg);color:var(--ink);box-shadow:0 30px 80px #0006}
+.dlg{border:0;border-radius:var(--r-lg);padding:0;max-width:min(560px,94vw);width:100%;background:var(--surface);color:var(--ink);box-shadow:0 30px 80px #0006}
 .dlg.wide{max-width:min(860px,94vw)}
-.dlg::backdrop{background:#0f0e24b3}
+.dlg::backdrop{background:#202A3966}
 .dlgIn{padding:18px 20px 20px;display:grid;gap:12px}
 .dlgHead{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .dlgHead h2{font-size:24px}
@@ -237,3 +237,16 @@ td.acts{white-space:nowrap}
 .limitsTable{width:100%;border-collapse:collapse;font-size:14px}
 .limitsTable th,.limitsTable td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left}
 .limitsTable td.n,.limitsTable th.n{text-align:right;font-variant-numeric:tabular-nums}
+
+/* sources: reading surface (redesign) */
+.qrow{box-shadow:none;border:1px solid #BDB4A3;background:#FFFFFF;border-radius:var(--r)}
+.qrow:focus-within{border-color:var(--focus);box-shadow:0 0 0 3px #304B8333}
+.qrow input{color:var(--ink)}
+.srcTitle{font-family:var(--serif);font-size:21px;line-height:1.3;font-weight:600}
+.srcAbs p{font-family:var(--serif);font-size:18px;line-height:1.65;max-width:68ch;color:var(--ink)}
+.srcSkeleton i{animation:none;background:var(--surface)}
+.sbadge{border-radius:var(--r-pill);padding:2px 10px;font-weight:600}
+.sbadge.ok{background:var(--sage);border-color:transparent;color:var(--green)}
+.sbadge.bad{background:var(--err-bg);border-color:transparent;color:var(--err)}
+.selBar{background:var(--sand);top:72px}
+.srcList,.srcForm,.doiBox,.srcSkeleton{max-width:880px}

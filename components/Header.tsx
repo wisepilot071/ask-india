@@ -9,9 +9,9 @@ export function Logo() {
   return (
     <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
       <g transform="translate(20 20)">
-        <g fill="#E9A38F">{[0, 90, 180, 270].map((r) => <ellipse key={r} rx="4.5" ry="10" transform={`rotate(${r}) translate(0 -9)`} />)}</g>
-        <g fill="#8FD3BD">{[45, 135, 225, 315].map((r) => <ellipse key={r} rx="3.5" ry="8" transform={`rotate(${r}) translate(0 -8)`} />)}</g>
-        <circle r="5" fill="#fff" />
+        <g fill="#A34732">{[0, 90, 180, 270].map((r) => <ellipse key={r} rx="4.5" ry="10" transform={`rotate(${r}) translate(0 -9)`} />)}</g>
+        <g fill="#245B4D">{[45, 135, 225, 315].map((r) => <ellipse key={r} rx="3.5" ry="8" transform={`rotate(${r}) translate(0 -8)`} />)}</g>
+        <circle r="5" fill="#F7F3EA" />
       </g>
     </svg>
   );
@@ -42,7 +42,7 @@ export default function Header() {
   };
   return (
     <header className="top">
-      <Link href="/" className="logo"><Logo />Ask India <small>what India searches</small></Link>
+      <Link href="/" className="logo"><Logo />Ask India <small>research desk</small></Link>
       <nav className="nav" aria-label="Main">
         <Menu label="Research">
           <Link href="/">Search a topic</Link>
