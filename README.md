@@ -1,0 +1,94 @@
+# Khojbin — what India searches
+
+India-first search listening and keyword research tool. Type a topic, or paste a website, and Khojbin maps what people in India ask about it, with Google Ads monthly searches, CPC in rupees, competition and a 12-month trend. The groups are:
+
+- **Questions**, including kya, kaise, kaun sa and kitna
+- **Prepositions**
+- **Comparisons**, including "versus"
+- **A to Z**
+- **Numbers**
+- **Related searches**
+
+## Features
+- **Search a topic or analyse a website.** A website's topics come from its title, description and headings.
+- **Sources:** Google, YouTube, shopping and **AI assistants** (questions people type into chat assistants; AI-estimated).
+- **Results views:**
+  - a summary with the top questions
+  - category pills
+  - a **sunburst wheel**: click a modifier to focus it; click a query for a quick panel to see results, write about it or hide it
+  - **data cards** and a sortable **table**
+- **Filter, then export:** filter by text, intent or minimum volume; copy, CSV and PNG image export.
+- **Hide** single searches or whole branches. Hidden items are saved with the project and shown in a "Hidden" list.
+- **NEW / GONE comparison.** Every fresh fetch is stored as a snapshot and compared with the previous one. Paid plans can "Refresh & compare" a saved project.
+- **Projects:** folders, rename, move, delete, and sharing with a team.
+- **Search history.**
+- **Listening alerts:** weekly re-checks of tracked topics, with an email digest of new questions.
+- **Team workspace:** invite by email or link, set seat limits, share projects.
+- **Content Studio:** an AI first draft for a question (format, tone, language, length), a Markdown editor and preview, saved drafts, .md and .html download, and **publish to WordPress** with an application password, which is never stored.
+- **Brand research index:** 21 Indian collections with A–Z brand pages; cached data, or example data with a clear label.
+- **Pages:**
+  - pricing: Free, Starter, Growth and Business, each monthly, annual or lifetime, paid by Razorpay
+  - features
+  - use cases: `/for/[slug]`
+  - help and FAQ, privacy, terms
+
+Every number is labelled: **Live Google Ads data**, **AI estimate** or **Example data**.
+
+## Stack
+- Next.js 15 (App Router) + TypeScript, deployed on Vercel (with Vercel Cron)
+- Supabase: auth (Google + email link), plus Postgres for:
+  - cache, snapshots and usage limits
+  - projects, folders and teams
+  - alerts, drafts and payments
+- DataForSEO: Google/YouTube/Shopping autocomplete + Google Ads search volume
+- Anthropic Claude API: insights, website topics, the AI-assistants source, Content Studio, and AI estimates when DataForSEO isn't configured
+- Razorpay: ₹ payments (UPI, cards, netbanking)
+- Resend: alert digests and team invite emails (optional)
+
+## Data modes (automatic)
+1. DataForSEO keys set → **Live** data.
+2. Only an Anthropic key set → **AI estimate**.
+3. No keys → **Example data** (works offline, no limits).
+
+Results are cached for `CACHE_DAYS`. Cached searches don't use the daily allowance.
+
+## Setup
+1. `npm install`
+2. Copy `.env.example` to `.env.local` and fill in the values.
+3. In the Supabase SQL editor, run `supabase/migrations/001_init.sql` **and then** `supabase/migrations/002_workspace.sql`.
+4. In Supabase Authentication:
+   - Providers: enable Email and Google.
+   - URL configuration: set the Site URL to your domain and add `https://YOUR-DOMAIN/auth/callback` to the redirect URLs.
+5. `npm run dev` → http://localhost:3000
+6. Deploy:
+   - Import the repo in Vercel, add the same environment variables (including `CRON_SECRET`) and deploy.
+   - `vercel.json` schedules the crons:
+     - `/api/cron/alerts`: Mondays 08:00 IST
+     - `/api/cron/research`: daily 02:30 IST (prunes old snapshots and optionally warms brand pages)
+7. Razorpay: go to Settings > Webhooks.
+   - URL: `https://YOUR-DOMAIN/api/razorpay/webhook`
+   - Event: `payment.captured`
+   - Secret: the value of `RAZORPAY_WEBHOOK_SECRET`
+
+## Costs to watch
+- Each new live search makes about 60 autocomplete calls plus one search-volume call.
+- Alerts reuse cached data newer than 6 days and otherwise make a live search.
+- `RESEARCH_WARM_PER_RUN` > 0 spends a live search per brand per night.
+- Content Studio drafts and AI sources call Anthropic.
+- Tune `LIMIT_*`, `CACHE_DAYS`, `ALERTS_PER_RUN` and the per-plan limits in `lib/shared.ts`.
+
+## Routes
+**Pages**
+- `/` explorer (`?q=`, `?mode=site`, `?project=`)
+- `/login`, `/pricing`, `/features`, `/features/alerts`, `/for/[slug]`, `/help`, `/privacy`, `/terms`
+- `/research`, `/research/collections/[slug]`, `/research/on/[slug]`
+- `/projects`, `/history`, `/alerts`, `/team`, `/studio`
+
+**API**
+- Search and analysis: `POST /api/search`, `POST /api/site-topics`, `POST /api/insights`, `GET /api/me`
+- Projects and folders: `GET/POST/PATCH/DELETE /api/projects`, `POST/PATCH/DELETE /api/folders`
+- History, alerts and team: `GET/DELETE /api/history`, `GET/POST/DELETE /api/alerts`, `GET/POST/DELETE /api/team`
+- Content Studio: `POST /api/studio/draft`, `GET/POST/DELETE /api/studio/drafts`, `POST /api/studio/wordpress`
+- Payments: `POST /api/razorpay/order`, `POST /api/razorpay/verify`, `POST /api/razorpay/webhook`
+- Scheduled jobs: `GET /api/cron/alerts`, `GET /api/cron/research` (Bearer `CRON_SECRET`)
+- Sign-in: `GET /auth/callback`
