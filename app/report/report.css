@@ -321,3 +321,30 @@
 /* side panel sits under the sticky masthead so the main navigation stays usable */
 @media (min-width:761px){.panel{top:var(--masthead,65px)}}
 .wikiChart .tip,.tip{width:max-content;max-width:220px}
+
+/* website analysis */
+.siteLbl{font-weight:600;font-size:var(--fs-sm);color:var(--ink-2)}
+.sitePage .homeForm .note{margin:0}
+.siteOut{padding:0 max(5vw,16px)}
+.siteOutIn{max-width:760px;margin:0 auto}
+.siteOut:not(:has(.siteCard)){display:none}
+.siteCard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s4);margin-top:var(--s5);animation:fadeIn var(--t-in) var(--ease)}
+.siteCard h2{font-size:clamp(24px,3vw,30px);font-weight:500;margin:0 0 var(--s1);overflow-wrap:anywhere}
+.siteCard h2:focus{outline:none}.siteCard h2:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.siteUrl{margin:0 0 var(--s2);overflow-wrap:anywhere}.siteUrl a{color:var(--green);text-decoration:underline;text-underline-offset:3px}
+.siteDesc{color:var(--ink-2);margin:0 0 var(--s2);max-width:68ch}
+.siteHow{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1);margin:0 0 var(--s3)}
+.siteTH{font:600 var(--fs-sm)/1.3 var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:var(--s3) 0 var(--s2)}
+.siteTopics{list-style:none;margin:0;padding:0;display:grid;border-top:1px solid var(--line)}
+.siteTopics li{display:flex;align-items:center;gap:var(--s2);border-bottom:1px solid var(--line)}
+.siteTopic{flex:1;display:grid;gap:2px;padding:12px 8px;border-radius:var(--r-sm);color:var(--ink);text-decoration:none;transition:background-color var(--t-press) var(--ease)}
+.siteTopic:hover{background:var(--sage)}
+.siteTopic b{font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.siteTopic span{font-size:var(--fs-sm);color:var(--green)}
+.siteTopics .lnk{color:var(--green);text-decoration:underline;text-underline-offset:3px;font-weight:600;padding:8px;min-height:40px;display:inline-flex;align-items:center}
+.sitePending{display:flex;gap:var(--s2);align-items:center;margin:0 0 var(--s3);overflow-wrap:anywhere}
+.siteGhost{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.siteGhost li{height:44px;border-radius:var(--r-sm);background:var(--sand)}
+.siteErr{border-color:var(--err);background:var(--err-bg)}
+.siteErr h2{font-size:22px}
+.sitePage .homeHow{margin-top:var(--s5)}

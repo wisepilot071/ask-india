@@ -55,7 +55,8 @@ Last updated: 8 Dec 2026.
 | Project page: question, counts and save status always in view; a citation opens and highlights its supporting passage | passed (local, signed in) | `app/workspace/[id]/page.tsx`; signed-in journey passes. |
 | axe (WCAG 2.0/2.1/2.2 A + AA, serious and critical) at 360, 768 and 1366 | passed (local) | `tests/e2e/redesign.spec.ts`; no horizontal scroll at 320px. |
 | Before / after screenshots at 360, 768 and 1440 | done | `docs/redesign/before/`, `docs/redesign/after/` (`node scripts/screens.mjs <dir>`). |
-| Explorer (website analysis) and secondary pages | not started | Still on the older styling. |
+| Website analysis `/?mode=site` | passed (local) | `components/SiteAnalysis.tsx`: one public page → topics (labelled AI-generated when AI picked them) → each opens `/report` with the chosen place and language, plus a Sources link. Loading, error and sign-in-limit states; focus moves to the result. e2e `website analysis` with axe at 360 / 768 / 1366. Shots `site-*.png` in before/ (production) and after/ (`node scripts/site-shots.mjs <dir> [base]`). |
+| Saved keyword projects `/?project=` and secondary pages | not started | Still on the older dark `.hero` styling (shared by several pages). |
 
 ## Not started yet (next, in order)
 

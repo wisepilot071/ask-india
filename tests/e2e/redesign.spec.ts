@@ -200,3 +200,46 @@ test('zoom and reflow: report has no horizontal scroll at 320 px wide', async ({
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test.describe('website analysis', () => {
+  const FOUND = { site: { url: 'https://example.in/', title: 'Example Toys — wooden toys made in India', description: 'Handmade wooden toys and puzzles.' }, topics: ['wooden toys', 'puzzles for kids', 'खिलौने'], method: 'text', remaining: 4 };
+
+  test('topics open the report with the chosen place; axe at each width', async ({ page }) => {
+    await page.route('**/api/site-topics', (r) => r.fulfill({ json: FOUND }));
+    await page.goto('/?mode=site');
+    await expect(page.getByRole('heading', { level: 1, name: 'What is a website about?' })).toBeVisible();
+    for (const w of [360, 768, 1366]) {
+      await page.setViewportSize({ width: w, height: 900 });
+      expect(await serious(page), `empty form at ${w}`).toEqual([]);
+    }
+    await page.getByLabel('Place for the reports').selectOption('Mumbai');
+    await page.getByLabel('Website address').fill('example.in');
+    await page.getByLabel('Website address').press('Enter');
+    await expect(page.getByRole('heading', { level: 2, name: /Example Toys/ })).toBeFocused();
+    await expect(page.getByText('Topics taken from the page’s title, description and headings.')).toBeVisible();
+    await expect(page.locator('.siteCard').getByText('AI-generated')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /wooden toys/ }).first()).toHaveAttribute('href', '/report?q=wooden+toys&region=Mumbai');
+    await expect(page.getByRole('link', { name: 'Sources on puzzles for kids' })).toHaveAttribute('href', '/sources?q=puzzles%20for%20kids');
+    for (const w of [360, 768, 1366]) {
+      await page.setViewportSize({ width: w, height: 900 });
+      expect(await serious(page), `results at ${w}`).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    }
+    await page.getByRole('link', { name: /wooden toys/ }).first().click();
+    await expect(page).toHaveURL(/\/report\?q=wooden\+toys&region=Mumbai/);
+  });
+
+  test('errors are explained, with a sign-in link when the free limit is used', async ({ page }) => {
+    await page.route('**/api/site-topics', (r) => r.fulfill({ status: 429, json: { error: 'You have used today’s free website checks. Sign in for more.', limit: true, plan: 'anon' } }));
+    await page.goto('/?mode=site');
+    await page.getByRole('button', { name: 'Analyse' }).click();
+    await expect(page.locator('.siteCard[role=alert]')).toContainText('Type a website address first.');
+    await expect(page.getByLabel('Website address')).toBeFocused();
+    await page.getByLabel('Website address').fill('example.in');
+    await page.getByRole('button', { name: 'Analyse' }).click();
+    const alert = page.locator('.siteCard[role=alert]');
+    await expect(alert).toContainText('free website checks');
+    await expect(alert.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
+    expect(await serious(page)).toEqual([]);
+  });
+});
