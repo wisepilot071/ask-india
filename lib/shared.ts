@@ -177,4 +177,4 @@ export function slugify(s: string) {
   return s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80);
 }
 
-export const dataTypeLabel = (t: DataType) => (t === 'live' ? 'Autocomplete + Google Ads estimate' : t === 'ai' ? 'AI-generated estimate' : 'Example data (not real searches)');
+export const dataTypeLabel = (t: DataType) => (t === 'live' ? 'Autocomplete suggestions (no search volumes)' : t === 'ai' ? 'AI-generated estimate' : 'Example data (not real searches)');

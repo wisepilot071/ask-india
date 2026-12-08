@@ -8,18 +8,18 @@ export type UseCase = { slug: string; title: string; headline: string; intro: st
 export const USE_CASES: UseCase[] = [
   {
     slug: 'students', title: 'Student projects', headline: 'Back your college project with what India actually searches',
-    intro: 'Market research, case studies, startup ideas and dissertations all need evidence of demand. AskIndia turns a topic into the questions people in India ask, with monthly searches you can cite and a brief you can build on.',
+    intro: 'Market research, case studies, startup ideas and dissertations all need evidence of demand. AskIndia turns a topic into the questions people in India ask, with where each one came from and a brief you can build on.',
     points: [
       { h: 'Size a market in an afternoon', p: 'See how many people search a problem every month, city by city, and which questions show they are ready to buy.' },
       { h: 'Find the real pain points', p: 'Questions starting with why, kaise and kitna show confusion and cost worries better than any survey you can run in a week.' },
-      { h: 'Cite it properly', p: 'Every result says whether it is live Google Ads data, an AI estimate or example data, with the date it was collected.' },
+      { h: 'Cite it properly', p: 'Every result says which search box or AI model it came from, and the date it was collected.' },
       { h: 'Work as a group', p: 'Save research as projects, sort them into folders and share them with your team workspace.' },
     ],
     examples: ['cloud kitchen', 'upsc coaching', 'electric scooter', 'second hand books'],
   },
   {
     slug: 'seo', title: 'SEO', headline: 'Find the long-tail questions your pages should answer',
-    intro: 'Search engines and AI answers reward pages that answer real questions directly. AskIndia collects the questions Indians type, in English, Hinglish and Indian languages, with volume and CPC so you can prioritise.',
+    intro: 'Search engines and AI answers reward pages that answer real questions directly. AskIndia collects the questions Indians type, in English, Hinglish and Indian languages, grouped by question word so you can prioritise.',
     points: [
       { h: 'Map a topic in one search', p: 'Questions, prepositions, comparisons, A to Z and numbers show the whole shape of demand around a keyword.' },
       { h: 'Spot content gaps', p: 'Analyse your website to pull out its topics, then see which questions none of your pages answer yet.' },
@@ -51,13 +51,13 @@ export const USE_CASES: UseCase[] = [
     examples: ['health insurance', 'electric car', 'online tuition', 'gold loan'],
   },
   {
-    slug: 'paid-media', title: 'Paid ads', headline: 'Plan search campaigns with rupee CPCs and buyer intent',
-    intro: 'See cost per click in rupees, competition and buying intent for every suggestion, then export the list straight into your ad planning sheet.',
+    slug: 'paid-media', title: 'Paid ads', headline: 'Plan search campaigns around buyer intent',
+    intro: 'See the buying-intent searches people type for your product, then export the list straight into your ad planning sheet.',
     points: [
-      { h: 'CPC in ₹', p: 'Google Ads CPC converted to rupees, with a competition score from 0 to 100.' },
+      { h: 'Shopping searches', p: 'What people type into Google Shopping for your product: sizes, ages, budgets and brands.' },
       { h: 'Buying-intent filter', p: 'Keep only price, EMI, under ₹X, near me and best-of searches for performance campaigns.' },
       { h: 'Negative keywords', p: 'Hide branches you do not want and export the rest; hidden items stay out of the CSV.' },
-      { h: 'Seasonality', p: '12-month trend lines show festive peaks before you set budgets.' },
+      { h: 'Ad copy ideas', p: 'Turn any question into a draft with Generate content and test the angles in your ads.' },
     ],
     examples: ['laptop under 50000', 'car insurance', 'study abroad', 'packers and movers'],
   },
@@ -79,7 +79,7 @@ export const FEATURES: { id: string; h: string; p: string; access: string }[] = 
   { id: 'ai-source', h: 'What people ask AI assistants', p: 'Switch the source to AI assistants to see the longer, conversational questions people put to ChatGPT-style tools (modelled by AI and labelled as estimates).', access: 'Free account' },
   { id: 'website', h: 'Analyse a website', p: 'Drop in a website address. AskIndia reads its title, description and headings, picks the topics it covers and researches each one.', access: 'No account needed' },
   { id: 'wheel', h: 'The question wheel', p: 'A two-ring wheel shows each way of asking and every search inside it. Tap a section to focus, tap a search to open it, write about it or hide it.', access: 'No account needed' },
-  { id: 'data', h: 'Data cards and table', p: 'Monthly searches, CPC in rupees, competition, intent and a 12-month trend for every suggestion, sortable and filterable.', access: 'No account needed' },
+  { id: 'data', h: 'Data cards and table', p: 'Source, type and intent for every suggestion, filterable and exportable to CSV.', access: 'No account needed' },
   { id: 'compare', h: 'Compare over time', p: 'Refresh a saved project to fetch fresh data. New searches are marked NEW and the ones that dropped out are listed as GONE.', access: 'Free account' },
   { id: 'alerts', h: 'Listening alerts', p: 'Track topics and get a weekly email with the new questions people started asking.', access: 'Free account' },
   { id: 'hide', h: 'Hide branches and suggestions', p: 'Prune anything that is off-topic. Hidden items disappear from the wheel, cards, table and exports, and are saved with the project.', access: 'No account needed' },
@@ -93,7 +93,7 @@ export const FEATURES: { id: string; h: string; p: string; access: string }[] = 
 ];
 
 export const FAQ: { q: string; a: string }[] = [
-  { q: 'Where do the questions come from?', a: 'When live data is switched on, AskIndia asks Google, YouTube or Google Shopping autocomplete what people type after and before your topic, for the region and language you pick, and looks up Google Ads monthly searches and cost per click for every suggestion through DataForSEO. Each result says where its numbers came from. When no search-data provider is connected, AskIndia says so instead of showing made-up numbers.' },
+  { q: 'Where do the questions come from?', a: 'AskIndia asks the free suggestion services of Google, YouTube, Google Shopping, Bing and DuckDuckGo what people type after and before your topic, in the language you pick, for India. These show what is commonly searched, not how often, so AskIndia shows no search volumes. Each result says where it came from. If a service does not answer, AskIndia says so instead of filling in made-up data.' },
   { q: 'What is an “AI estimate”?', a: 'If live data is not available, or when you pick the AI assistants source, an AI model writes the likely searches and estimates their numbers. These are useful for ideas and direction. Check them against a keyword tool before citing them.' },
   { q: 'What do NEW and GONE mean?', a: 'When the same search has been collected before, AskIndia compares the two. NEW marks searches that were not there last time; GONE lists searches that dropped out.' },
   { q: 'How often does data refresh?', a: 'Each search is cached for 30 days and shared, so repeat searches are instant and free. Signed-in accounts can refresh a saved project at any time to compare.' },

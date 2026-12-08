@@ -260,12 +260,12 @@ export default function Explorer() {
           {data ? (
             <div className="wheelBox">
               <Wheel data={data} group="questions" keyword={q.keyword} selected={null} onPick={() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' })} />
-              <div className="wcap"><span>Petal length = Google Ads monthly-search estimate for each way of asking (– = not available).</span><span>{flatRows(data).filter((r) => r.g === 'questions').length} questions</span></div>
+              <div className="wcap"><span>Each petal is a way of asking; suggestions carry no search volumes.</span><span>{flatRows(data).filter((r) => r.g === 'questions').length} questions</span></div>
             </div>
           ) : (
             <div className="startBox" aria-label="Three ways into your research">
               <ol>
-                <li><b>Questions people ask</b><span>Autocomplete questions for India, by region and language, with Google Ads estimates when a search-data provider is connected.</span></li>
+                <li><b>Questions people ask</b><span>Autocomplete questions for India, by language, from the free Google, YouTube and Shopping suggestion services.</span></li>
                 <li><b>Published evidence</b><span>Papers, reports and datasets from OpenAlex, with DOI lookups through Crossref. <Link href={kw.trim() ? `/sources?q=${encodeURIComponent(kw.trim())}` : '/sources'}>Find sources</Link></span></li>
                 <li><b>Your workspace</b><span>Save searches as projects, compare them over time and export with the source of every number.</span></li>
               </ol>
@@ -297,10 +297,10 @@ export default function Explorer() {
           <div className="steps">
             <div><b>Expand</b>Your topic is combined with question words (what, why, kya, kaise), prepositions, comparisons, every letter a–z and every digit 0–9.</div>
             <div><b>Collect</b>Each phrase goes to Google, YouTube or Google Shopping autocomplete for your region and language, so you see what people actually type.</div>
-            <div><b>Score</b>Each idea gets a Google Ads monthly-search estimate, CPC in rupees, competition and a 12-month trend when the provider returns them. Missing numbers stay missing.</div>
+            <div><b>Sort</b>Each idea is grouped by question word and labelled with its intent and source. No volumes are guessed.</div>
             <div><b>Act</b>Compare over time, get weekly alerts, turn questions into drafts in Content Studio, and AI insights for your project.</div>
           </div>
-          <p className="note" style={{ marginTop: 16 }}>Autocomplete suggestions and Google Ads estimates come through DataForSEO when it is connected. “AI-generated estimate” results are modelled, not observed: use them for direction, never as citations. Search interest is not proof of demand or market size.</p>
+          <p className="note" style={{ marginTop: 16 }}>Autocomplete suggestions come from the free Google suggestion service. “AI-generated estimate” results are modelled, not observed: use them for direction, never as citations. Search interest is not proof of demand or market size.</p>
         </div>
       </section>
 

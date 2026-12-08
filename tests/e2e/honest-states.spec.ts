@@ -22,14 +22,13 @@ test('a report with no providers says so per source and shows no made-up numbers
   await expect(page).toHaveURL(/\/report\?q=toys/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('toys');
   await expect(page.getByRole('heading', { name: 'No live data for this search right now' })).toBeVisible();
-  // Every metric is a dash, and every tab count is zero.
-  await expect(page.locator('.kpis4 .kv')).toHaveText(['–', '–', '–', '–']);
+  // Counts are zero and nothing claims to be fresh.
+  await expect(page.locator('.kpis4 .kv')).toHaveText(['0', '0', '0 of 6', '–']);
   for (const name of ['All', 'AI Models', 'Search Engines', 'Social Media', 'Shopping']) {
     await expect(page.getByRole('tab', { name: new RegExp('^' + name) })).toContainText('0');
   }
   await expect(page.locator('.prov')).toContainText('Google — not connected');
-  await expect(page.locator('.prods')).toHaveCount(0);
-  await expect(page.locator('.rows .row')).toHaveCount(0);
+    await expect(page.locator('.rows .row')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Search published sources instead' })).toHaveAttribute('href', '/sources?q=toys');
 });
 
@@ -39,13 +38,12 @@ test('old topic links open the report', async ({ page }) => {
 });
 
 test('report section API reports not connected instead of inventing rows', async ({ request }) => {
-  for (const kind of ['google', 'serp', 'ai']) {
+  for (const kind of ['google', 'youtube', 'shop', 'bing', 'ddg', 'ai']) {
     const r = await request.get(`/api/report/section?kind=${kind}&q=toys`);
     expect(r.ok()).toBeTruthy();
     const j = await r.json();
     expect(j.status).toBe('not_connected');
     expect(j.ideas).toEqual([]);
-    expect(j.products).toEqual([]);
     expect(j.prompts).toEqual([]);
   }
   expect((await request.get('/api/report/section?kind=nope&q=toys')).status()).toBe(400);

@@ -257,7 +257,7 @@ export default function ResultsView(p: {
 
       <Dialog open={srcOpen} onClose={() => setSrcOpen(false)} title="Where does this data come from?">
         {dataType === 'live' ? (
-          <p>AskIndia sends your topic, combined with question words, prepositions, comparisons, letters and numbers, to {q.source} autocomplete for {q.region}, then looks up each suggestion’s monthly searches, cost per click and competition in Google Ads keyword data (through DataForSEO){p.fetchedAt ? `, on ${fmtDate(p.fetchedAt)}` : ''}. Volumes are Google Ads monthly-average estimates, rounded, for the location Google Ads applied. A “–” means no estimate was returned, which is not the same as zero. Volumes of different suggestions overlap, so they should not be added together.</p>
+          <p>AskIndia sends your topic, combined with question words, prepositions, comparisons, letters and numbers, to {q.source} autocomplete for {q.region}, using the free suggestion service{p.fetchedAt ? `, on ${fmtDate(p.fetchedAt)}` : ''}. Suggestions show what is commonly typed, not how often, so search volumes and cost per click show “–”: no estimate is made up.</p>
         ) : dataType === 'ai' ? (
           <p>These searches and numbers are <b>estimates written by an AI model</b> that was asked how people in {q.region} search {q.source === 'AI assistants' ? 'AI assistants' : q.source} about “{q.keyword}”. Use them to explore ideas and direction; check volumes in a keyword tool before you cite them.</p>
         ) : (

@@ -91,38 +91,36 @@ All changes are additive in the database (none) and code-only. Roll back by rede
 - Renamed to **AskIndia**.
 - New home page with one search box.
 - Unified report at `/report?q=&region=&lang=`:
-  - Tabs: All, AI Models, Search Engines, Social Media and Shopping, each with counts and source icons.
-  - Metric tiles: searches/month, CPC in ₹ with the US$ value shown, competition, and the update date.
-  - Top 10 products with image, price, store and link.
+  - Tabs: All, AI Models, Search Engines, Social Media, Shopping, each with counts and source icons.
+  - Count tiles: questions found, suggestions, sources answering, updated.
   - AI prompts with **Get AI response**: the answer, its tone, the brands named (each checked against the answer text), and whether it was grounded in web search.
   - **Generate content** on every row.
   - CSV export with provenance.
-  - A "Where this data comes from" footer.
-- Old `/?q=` links redirect to the report. Projects and website mode still use the explorer.
+  - "Where this data comes from" footer.
 
-**Design:**
-- Each source loads on its own through `/api/report/section?kind=`, so a failure shows on that source alone.
-- Results are cached for 7 days per keyword, place and language. Failures are not cached.
-- Requested and applied location are recorded for every source.
-- Products come from Google `popular_products` (which has images), then `shopping` and `commercial_units`, then Amazon Merchant as a fallback.
-- Intent comes from Labs `search_intent`. Where it doesn't answer, wording rules apply, and those rows are marked `rules`.
+**Data sources (DataForSEO removed at the owner's request):**
+- The DataForSEO account was refused by its API (40104) even after verification.
+- The owner then asked to remove it. All its code (`lib/dataforseo.ts`, report adapters) and its keys were deleted.
+- Search volumes, cost per click, People also ask and product cards are therefore gone: no free source supplies them, and AskIndia does not estimate them.
 
-| Source | Endpoint | Status |
+| Source | Service | Status |
 | --- | --- | --- |
-| Google autocomplete + Ads + intent | `serp/google/autocomplete/live/advanced`, `keywords_data/google_ads/search_volume/live`, `dataforseo_labs/google/search_intent/live` | Built. Blocked: DataForSEO account not verified (40104) |
-| Google results page (PAA, related, products) | `serp/google/organic/live/advanced` | Built. Blocked (same) |
-| Bing | `serp/bing/organic/live/advanced` (India support not documented) | Built. Blocked (same) |
-| YouTube | autocomplete `client=youtube` | Built. Blocked (same) |
-| Amazon keywords + products | `dataforseo_labs/amazon/related_keywords/live`, `merchant/amazon/products/live/advanced` (India support unclear in docs) | Built. Blocked; falls back to "not offered for India" |
-| AI prompts, AI response, drafts | Gemini `generateContent`, `gemini-3.5-flash-lite`, `responseJsonSchema` | **Working** with the owner's key. Google Search grounding returns 429 on this key, so answers are labelled "Not checked against web search" |
-| TikTok, Instagram, ChatGPT | none | Shown as not connected |
+| Google (questions, prepositions, comparisons, A–Z, related) | `suggestqueries.google.com` client=firefox, gl=in | Working, free, unofficial |
+| YouTube | same, `ds=yt` | Working |
+| Google Shopping | same, `ds=sh` | Working |
+| Bing | `api.bing.com/osjson.aspx`, market en-IN | Working |
+| DuckDuckGo | `duckduckgo.com/ac`, kl=in-en | Working |
+| AI prompts, AI response, drafts | Gemini `gemini-3.5-flash-lite` | Working. Grounding returns 429 on this key, so answers are labelled "Not checked against web search" |
+| Amazon, TikTok, Instagram, ChatGPT | none (Amazon India's suggestion endpoint returned 502) | Shown as not available |
+
+**Limits and risks:**
+- The suggestion services are unofficial and have no agreement or SLA. They may rate-limit Vercel IPs.
+- Results are cached for a day, each source fails on its own, and `FREE_SUGGESTIONS=0` switches them off.
+- They take a country, not a city: a city choice is recorded as "India (these services do not narrow to a city or state)".
+- Google tailors suggestions to the requesting server's location.
 
 **Verification:**
 - `tsc` clean; build clean.
-- Unit tests: 32/32 (mappers tested with fixtures shaped like the documented responses).
-- End-to-end: 26/26 on desktop and mobile, including axe checks on `/report`.
-- Manual check in the browser pane with real keys:
-  - Gemini prompts loaded.
-  - An AI response named Lego, Amazon, FirstCry and Hamleys, each with a verified mention count.
-  - A 900-word draft was generated.
-  - The DataForSEO sources showed "not active yet".
+- Unit tests: 32/32.
+- End-to-end: 26/26 on desktop and mobile with axe.
+- Manual check in the browser pane: "toys" returned 608 suggestions (200 questions) from 6 of 6 sources, plus 24 Gemini prompts.

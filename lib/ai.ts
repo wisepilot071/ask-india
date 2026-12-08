@@ -12,7 +12,7 @@ export async function aiInsights(keyword: string, region: string, source: string
   const top = rows.slice(0, 80).map((r) => `${r.q} | ${r.v ?? 'not available'} | ${r.intent}`).join('\n');
   const text = await claude(
     `You help Indian students do market research. Topic: "${keyword}", region: ${region}, source: ${source}.
-Top search queries (query | ${live ? 'Google Ads monthly searches' : 'estimated monthly searches'} | intent):
+Top search queries (query | ${live ? 'monthly searches if known, else –' : 'estimated monthly searches'} | intent):
 ${top}
 Return ONLY JSON:
 {"summary":"3 sentences on what this demand says","painPoints":[5],"audiences":[4],"contentIdeas":[6],"businessIdeas":[4],"seasonality":"1-2 sentences on Indian seasonal peaks","marketSize":"1-2 sentences: say that search volumes are not a market size and list what data would be needed","cautions":"1 sentence on how far to trust these numbers"}`,

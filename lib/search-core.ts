@@ -1,6 +1,6 @@
 import 'server-only';
 import { AI_SOURCE, LANGS, diffData, normaliseData, type DataType, type Diff, type ResultData } from './shared';
-import { hasDataForSEO, liveData } from './dataforseo';
+import { freeSuggestionsOn, suggestData } from './suggest';
 import { adminClient } from './supabase/server';
 import { sha } from './server-utils';
 
@@ -13,7 +13,7 @@ export const cacheDays = () => +(process.env.CACHE_DAYS || 30);
 /** True when a paid data source can answer this query. */
 export function canFetch(source: string) {
   // AI never stands in for observed search data. The AI-assistants source lives in the report's AI tab.
-  return source !== AI_SOURCE && hasDataForSEO();
+  return source !== AI_SOURCE && freeSuggestionsOn();
 }
 
 /** Fresh cached result, or null. */
@@ -38,8 +38,8 @@ export async function readAnyCache(q: Query): Promise<Result | null> {
 /** Calls the data sources (live first, AI as fallback). Throws when nothing can answer. */
 async function fetchData(q: Query): Promise<{ data: ResultData; dataType: DataType; note?: string }> {
   const lang = LANGS.find((l) => l.label === q.lang) || LANGS[0];
-  if (q.source === AI_SOURCE || !hasDataForSEO()) throw new Error('No search-data provider for this source.');
-  return { data: await liveData(q.keyword, q.region, lang.code, q.source), dataType: 'live' };
+  if (q.source === AI_SOURCE || !freeSuggestionsOn()) throw new Error('No search-data provider for this source.');
+  return { data: await suggestData(q.keyword, lang.code, q.source), dataType: 'live' };
 }
 
 /** Fetches fresh data, compares it with the previous snapshot and stores both. */

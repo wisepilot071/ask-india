@@ -19,7 +19,7 @@ export default function Privacy() {
         <h2>Who processes data for us</h2>
         <ul>
           <li>Supabase (database and sign-in), Vercel (hosting). Topic and DOI searches for published sources are sent to OpenAlex and Crossref; your projects, notes and uploads are not.</li>
-          <li>DataForSEO receives the search phrases built from your topic; Anthropic receives your topic or question when you use AI estimates, AI insights, website analysis or Content Studio.</li>
+          <li>Google, Bing and DuckDuckGo suggestion services receive the search phrases built from your topic (nothing about you). The AI provider (Google Gemini, or Anthropic if configured) receives your topic or question when you use AI prompts, AI answers, AI insights, website analysis or Content Studio.</li>
           <li>Resend sends alert and invite emails, when email is switched on.</li>
         </ul>
         <h2>Website analysis and WordPress</h2>

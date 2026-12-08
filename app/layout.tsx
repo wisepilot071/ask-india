@@ -6,7 +6,7 @@ import './pages.css';
 
 export const metadata: Metadata = {
   title: 'AskIndia — what India searches',
-  description: 'AskIndia shows what people in India ask about any topic: questions, comparisons and A to Z ideas with search volume and CPC in rupees. Built for students doing market research.',
+  description: 'AskIndia shows what people in India ask about any topic: questions, comparisons and A to Z ideas from Google, YouTube, Bing and AI assistants. Built for students doing market research.',
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
   openGraph: { title: 'AskIndia', description: 'See what India is asking about any topic.', type: 'website' },
 };

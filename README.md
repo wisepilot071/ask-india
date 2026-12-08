@@ -1,6 +1,6 @@
 # AskIndia — what India searches
 
-India-first search listening and keyword research tool. Type a topic, or paste a website, and AskIndia maps what people in India ask about it, with Google Ads monthly searches, CPC in rupees, competition and a 12-month trend. The groups are:
+India-first search listening and keyword research tool. Type a topic, or paste a website, and AskIndia maps what people in India ask about it, using the free suggestion services of Google, YouTube, Google Shopping, Bing and DuckDuckGo, plus AI prompts from Gemini. The groups are:
 
 - **Questions**, including kya, kaise, kaun sa and kitna
 - **Prepositions**
@@ -31,7 +31,7 @@ India-first search listening and keyword research tool. Type a topic, or paste a
   - use cases: `/for/[slug]`
   - help and FAQ, privacy, terms
 
-Every number says where it came from (**Autocomplete + Google Ads estimate** or **AI-generated estimate**). A missing number is shown as “–”, never as zero. AskIndia never shows invented data for a real search.
+Every row says where it came from (which search box, or which AI model). AskIndia shows no search volumes or cost per click: the free sources don't provide them, and none are guessed. AskIndia never shows invented data for a real search.
 
 - **Published sources** (`/sources`): search papers, reports and datasets in OpenAlex; look up a DOI through Crossref. Shows access level (open copy listed / abstract only / details only), retraction and correction notices, and which provider supplied each field. Export selected works as BibTeX, RIS or CSV. Needs no key.
 - **Free.** No plans, payments or upgrades. Fair-use limits are listed at `/help#limits`.
@@ -42,15 +42,15 @@ Every number says where it came from (**Autocomplete + Google Ads estimate** or 
   - cache, snapshots and usage limits
   - projects, folders and teams
   - alerts, drafts and payments
-- DataForSEO: Google/YouTube/Shopping autocomplete + Google Ads search volume
-- Anthropic Claude API: insights, website topics, the AI-assistants source, Content Studio, and AI estimates when DataForSEO isn't configured
+- Free suggestion services (no key; unofficial, may rate-limit): Google, YouTube, Google Shopping, Bing, DuckDuckGo. Set `FREE_SUGGESTIONS=0` to switch off.
+- Google Gemini (or Anthropic Claude): AI prompts, AI answers, insights, website topics and Content Studio
 - OpenAlex and Crossref: published sources (no key; optional `OPENALEX_API_KEY`, `CROSSREF_MAILTO`)
 - Resend: alert digests and team invite emails (optional)
 
 ## Data modes (automatic)
-1. DataForSEO keys set → **Live** data.
-2. Only an Anthropic key set → **AI estimate**.
-3. No keys → search questions are **unavailable** and the app says so. Published sources still work.
+1. Suggestions always come from the free services; if one refuses, that source says so.
+2. AI features need `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`).
+3. Published sources need no key.
 
 Results are cached for `CACHE_DAYS`. Cached searches don't use the daily allowance.
 

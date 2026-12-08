@@ -1,6 +1,6 @@
 import { getViewer, hasSupabase } from '@/lib/supabase/server';
-import { hasDataForSEO } from '@/lib/dataforseo';
-import { hasAnthropic } from '@/lib/ai';
+import { freeSuggestionsOn } from '@/lib/suggest';
+import { hasAI } from '@/lib/llm';
 import { hasEmail, json, limitsFor } from '@/lib/server-utils';
 
 export const runtime = 'nodejs';
@@ -14,8 +14,8 @@ export async function GET() {
     allLimits: { anon: limitsFor('anon'), account: limitsFor('free') },
     features: {
       accounts: hasSupabase(),
-      liveData: hasDataForSEO(),
-      ai: hasAnthropic(),
+      liveData: freeSuggestionsOn(),
+      ai: hasAI(),
       email: hasEmail(),
       // Academic sources (OpenAlex, Crossref) need no key.
       sources: true,

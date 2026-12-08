@@ -9,7 +9,7 @@ const letter = (t: string, size = 12) => <text x="10" y="14.2" textAnchor="middl
 
 const GLYPHS: Record<SourceId, Glyph> = {
   google: { bg: '#E8F0FE', fg: '#1A56C4', draw: letter('G') },
-  google_paa: { bg: '#E8F0FE', fg: '#1A56C4', draw: letter('?', 13) },
+  duckduckgo: { bg: '#FDEBE3', fg: '#B3401A', draw: <><circle cx="10" cy="10" r="5.6" stroke="currentColor" strokeWidth="1.5" fill="none" /><circle cx="11.4" cy="8.6" r="1.1" fill="currentColor" /></> },
   bing: { bg: '#E0F2EF', fg: '#00695C', draw: letter('b', 13) },
   youtube: { bg: '#FDE8E7', fg: '#C4231B', draw: <path d="M8 6.5v7l6-3.5z" fill="currentColor" /> },
   tiktok: { bg: '#ECECEC', fg: '#1F1F1F', draw: <path d="M11 5v7.2a2.2 2.2 0 1 1-1.6-2.1M11 5c.4 1.6 1.6 2.6 3.2 2.7" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" /> },

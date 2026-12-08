@@ -1,12 +1,12 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LANGS, REGIONS, fmtV } from '@/lib/shared';
+import { LANGS, REGIONS } from '@/lib/shared';
 import { csvCell } from '@/lib/sources/format';
 import { mdToHtml } from '@/lib/markdown';
 import {
   FAMILY_LABEL, INTENT_NAME, INTENT_SHORT, MOD_LABEL, SECTION_KINDS, SOURCE_FAMILY, SOURCE_LABEL,
-  type AiPrompt, type AiResponse, type Family, type Intent4, type KeywordIdea, type ModGroup, type Product, type ReportQuery, type Section, type SectionKind, type SourceId,
+  type AiPrompt, type AiResponse, type Family, type Intent4, type KeywordIdea, type ModGroup, type ReportQuery, type Section, type SectionKind, type SourceId,
 } from '@/lib/report/types';
 import { FamilyIcon, SourceIcon } from './SourceIcon';
 import ContentDialog from './ContentDialog';
@@ -15,79 +15,35 @@ type Tab = 'all' | Family;
 type Load = Section | 'loading';
 
 const TABS: Tab[] = ['all', 'ai', 'search', 'social', 'shopping'];
-/** Sources AskIndia shows in each family, including ones with no data provider yet. */
+/** Sources shown in each family, including ones AskIndia cannot read yet. */
 const FAMILY_SOURCES: Record<Family, SourceId[]> = {
   ai: ['gemini', 'chatgpt'],
-  search: ['google', 'google_paa', 'bing'],
+  search: ['google', 'bing', 'duckduckgo'],
   social: ['youtube', 'tiktok', 'instagram'],
   shopping: ['google_shopping', 'amazon'],
 };
-/** Which report section supplies each source. */
 const SOURCE_SECTION: Partial<Record<SourceId, SectionKind>> = {
-  google: 'google', google_paa: 'serp', bing: 'bing', youtube: 'youtube', amazon: 'amazon', google_shopping: 'serp', gemini: 'ai',
+  google: 'google', bing: 'bing', duckduckgo: 'ddg', youtube: 'youtube', google_shopping: 'shop', gemini: 'ai',
 };
+const SECTION_NAME: Record<SectionKind, string> = { google: 'Google', youtube: 'YouTube', shop: 'Google Shopping', bing: 'Bing', ddg: 'DuckDuckGo', ai: 'AI prompts' };
 const NOT_CONNECTED: Partial<Record<SourceId, string>> = {
-  tiktok: 'TikTok search data is not connected yet.',
-  instagram: 'Instagram search data is not connected yet.',
+  tiktok: 'TikTok search suggestions are not available yet.',
+  instagram: 'Instagram search suggestions are not available yet.',
+  amazon: 'Amazon suggestions are not available yet.',
   chatgpt: 'ChatGPT answers are not connected yet.',
 };
 const INTENTS: Intent4[] = ['informational', 'commercial', 'navigational', 'transactional'];
-const GROUP_ORDER: ModGroup[] = ['questions', 'prepositions', 'comparisons', 'paa', 'related'];
+const GROUP_ORDER: ModGroup[] = ['questions', 'prepositions', 'comparisons', 'alphabet', 'related'];
 
 const when = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-const money = (v: number | null, cur: string | null, text: string | null) => {
-  if (text) return text;
-  if (v === null) return null;
-  if (cur === 'INR' || cur === '₹') return '₹' + v.toLocaleString('en-IN');
-  return `${cur ? cur + ' ' : ''}${v.toLocaleString('en-IN')}`;
-};
 
-function Intents({ list }: { list: (Intent4 | null)[] }) {
-  return <span className="ints">{list.filter(Boolean).map((i) => <abbr key={i} className={'int ' + i} title={INTENT_NAME[i!]}>{INTENT_SHORT[i!]}</abbr>)}</span>;
+function Intents({ list }: { list: Intent4[] }) {
+  return <span className="ints">{list.map((i) => <abbr key={i} className={'int ' + i} title={INTENT_NAME[i]}>{INTENT_SHORT[i]}</abbr>)}</span>;
 }
 
-function Spark({ pts }: { pts: (number | null)[] }) {
-  const v = pts.map((x) => x ?? 0);
-  if (v.length < 2 || !v.some(Boolean)) return null;
-  const max = Math.max(...v), w = 90, h = 26;
-  const d = v.map((x, i) => `${i ? 'L' : 'M'}${((i / (v.length - 1)) * w).toFixed(1)},${(h - 2 - (x / max) * (h - 4)).toFixed(1)}`).join('');
-  return <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="spark" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>;
-}
-
-function ProductStrip({ products, q, sources }: { products: Product[]; q: string; sources: Section[] }) {
-  if (!products.length) return null;
-  const fetched = sources.map((s) => s.fetchedAt).sort()[0];
-  return (
-    <section className="prodBox" aria-labelledby="prodH">
-      <div className="secHead">
-        <h2 id="prodH">Top {products.length} products for “{q}”</h2>
-        <span className="note">In the order the store showed them{fetched ? ` · ${when(fetched)}` : ''}. Prices can change.</span>
-      </div>
-      <ol className="prods">
-        {products.map((p) => (
-          <li key={p.source + p.rank + p.title} className="prod">
-            <span className="rank">{p.rank}</span>
-            <div className="pImg">
-              {p.imageUrl
-                // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={p.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
-                : <SourceIcon id={p.source} size={40} label={false} />}
-            </div>
-            <div className="pBody">
-              <p className="pTitle" title={p.title}>{p.title}</p>
-              <p className="pPrice">{money(p.price, p.currency, p.priceText) || <span className="note">Price not shown</span>}</p>
-              <p className="pMeta">
-                <SourceIcon id={p.source} size={16} />
-                <span>{p.merchant || SOURCE_LABEL[p.source]}</span>
-                {p.rating !== null && <span>★ {p.rating.toFixed(1)}{p.reviews ? ` (${fmtV(p.reviews)})` : ''}</span>}
-              </p>
-              {p.url && <a className="pLink" href={p.url} target="_blank" rel="noopener noreferrer nofollow">View product<span className="sr"> {p.title} (opens in a new tab)</span> ↗</a>}
-            </div>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
+function CopyBtn({ text, label }: { text: string; label: string }) {
+  const [done, setDone] = useState(false);
+  return <button type="button" className="ico" title="Copy" aria-label={label} onClick={async () => { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1200); }}>{done ? '✓' : '⧉'}</button>;
 }
 
 function AiRow({ p, region, onWrite }: { p: AiPrompt; region: string; onWrite: (q: string) => void }) {
@@ -95,7 +51,6 @@ function AiRow({ p, region, onWrite }: { p: AiPrompt; region: string; onWrite: (
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [res, setRes] = useState<AiResponse | null>(null);
-  const [copied, setCopied] = useState(false);
   const ask = async () => {
     setOpen(true);
     if (res || busy) return;
@@ -119,7 +74,7 @@ function AiRow({ p, region, onWrite }: { p: AiPrompt; region: string; onWrite: (
         <div className="rAct">
           <button type="button" className="btn sm" aria-expanded={open} onClick={() => (open ? setOpen(false) : ask())}>{open ? 'Hide answer' : 'Get AI response'}</button>
           <button type="button" className="btn sm" onClick={() => onWrite(p.text)}>Generate content</button>
-          <button type="button" className="ico" title="Copy prompt" aria-label="Copy prompt" onClick={async () => { await navigator.clipboard.writeText(p.text); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>{copied ? '✓' : '⧉'}</button>
+          <CopyBtn text={p.text} label="Copy prompt" />
         </div>
       </div>
       {open && (
@@ -150,34 +105,21 @@ function AiRow({ p, region, onWrite }: { p: AiPrompt; region: string; onWrite: (
 }
 
 function IdeaRow({ r, onWrite }: { r: KeywordIdea; onWrite: (q: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const hasDetail = !!(r.detail && (r.detail.snippet || r.detail.url));
   return (
     <li className="row">
       <div className="rMain">
         <SourceIcon id={r.source} />
         <div className="rText">
-          {hasDetail
-            ? <button type="button" className="q linkish" aria-expanded={open} onClick={() => setOpen(!open)}>{r.text}</button>
-            : <span className="q">{r.text}</span>}
-          <span className="note">{MOD_LABEL[r.group]}{r.group !== 'paa' && r.group !== 'related' ? ` · “${r.modifier}”` : ''}</span>
+          <span className="q">{r.text}</span>
+          <span className="note">{MOD_LABEL[r.group]}{r.group !== 'related' ? ` · “${r.modifier}”` : ''}</span>
         </div>
         <Intents list={[r.intent]} />
-        <span className="num nv" title={r.volume === null ? 'Not returned by the source' : r.volumeSource === 'amazon' ? 'Amazon monthly searches' : 'Google Ads monthly searches'}>{fmtV(r.volume)}</span>
-        <span className="num nc" title={r.cpcUsd !== null ? `US$${r.cpcUsd.toFixed(2)} from Google Ads` : 'Not returned by the source'}>{r.cpcInr === null ? '–' : '₹' + r.cpcInr.toFixed(2)}</span>
         <div className="rAct">
           <button type="button" className="btn sm" onClick={() => onWrite(r.text)}>Generate content</button>
           <a className="ico" title="Find published evidence" aria-label={`Find published evidence for ${r.text}`} href={`/sources?q=${encodeURIComponent(r.text)}`}>📚</a>
-          <button type="button" className="ico" title="Copy" aria-label={`Copy ${r.text}`} onClick={async () => { await navigator.clipboard.writeText(r.text); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>{copied ? '✓' : '⧉'}</button>
+          <CopyBtn text={r.text} label={`Copy ${r.text}`} />
         </div>
       </div>
-      {open && r.detail && (
-        <div className="paaBox">
-          {r.detail.snippet && <p>{r.detail.snippet}</p>}
-          {r.detail.url && <a href={r.detail.url} target="_blank" rel="noopener noreferrer nofollow">{r.detail.title || r.detail.url} ↗</a>}
-        </div>
-      )}
     </li>
   );
 }
@@ -190,7 +132,7 @@ export default function Report({ query }: { query: ReportQuery }) {
   const [group, setGroup] = useState<ModGroup | 'all'>('all');
   const [intent, setIntent] = useState<Intent4 | 'all'>('all');
   const [text, setText] = useState('');
-  const [sort, setSort] = useState<'volume' | 'az'>('volume');
+  const [sort, setSort] = useState<'source' | 'az'>('source');
   const [writeQ, setWriteQ] = useState<string | null>(null);
   const [form, setForm] = useState(query);
   const [linkCopied, setLinkCopied] = useState(false);
@@ -204,7 +146,7 @@ export default function Report({ query }: { query: ReportQuery }) {
       if (!r.ok) throw new Error(j.error || 'Could not load');
       setSecs((s) => ({ ...s, [kind]: j }));
     } catch (e) {
-      setSecs((s) => ({ ...s, [kind]: { kind, status: 'error', message: (e as Error).message, ideas: [], products: [], prompts: [], provider: null, method: null, fetchedAt: new Date().toISOString(), locationRequested: query.region, locationApplied: null } }));
+      setSecs((s) => ({ ...s, [kind]: { kind, status: 'error', message: (e as Error).message, ideas: [], prompts: [], provider: null, method: null, fetchedAt: new Date().toISOString(), locationRequested: query.region, locationApplied: null } }));
     }
   }, [query]);
 
@@ -212,28 +154,14 @@ export default function Report({ query }: { query: ReportQuery }) {
 
   const done = useMemo(() => SECTION_KINDS.map((k) => secs[k]).filter((s): s is Section => s !== 'loading'), [secs]);
   const loading = SECTION_KINDS.filter((k) => secs[k] === 'loading');
-  const google = secs.google !== 'loading' ? secs.google : null;
-  const seed = google?.seed || null;
-  const gLoading = secs.google === 'loading';
-  const gOk = !!google && (google.status === 'ok' || google.status === 'empty');
-
-  const ideas = useMemo(() => {
-    const out: KeywordIdea[] = [];
-    const seen = new Set<string>();
-    for (const s of done) for (const i of s.ideas) { if (!seen.has(i.id)) { seen.add(i.id); out.push(i); } }
-    return out;
-  }, [done]);
+  const ideas = useMemo(() => done.flatMap((s) => s.ideas), [done]);
   const prompts = useMemo(() => (secs.ai !== 'loading' ? secs.ai.prompts : []), [secs.ai]);
-  const products = useMemo(() => {
-    const serp = secs.serp !== 'loading' ? secs.serp.products : [];
-    const amz = secs.amazon !== 'loading' ? secs.amazon.products : [];
-    const list = serp.length >= 6 ? serp : [...serp, ...amz];
-    return list.slice(0, 10).map((p, i) => ({ ...p, rank: i + 1 }));
-  }, [secs.serp, secs.amazon]);
+  const okSections = done.filter((s) => s.status === 'ok' || s.status === 'empty');
+  const latest = okSections.map((s) => s.fetchedAt).sort().pop();
 
-  const countFor = (id: SourceId) => (id === 'gemini' ? prompts.length : id === 'google_shopping' ? products.filter((p) => p.source === 'google_shopping').length : ideas.filter((i) => i.source === id).length);
-  const famCount = (f: Family) => FAMILY_SOURCES[f].reduce((n, id) => n + countFor(id), 0) + (f === 'shopping' ? products.filter((p) => p.source === 'amazon').length : 0);
-  const tabCount = (t: Tab) => (t === 'all' ? (['ai', 'search', 'social', 'shopping'] as Family[]).reduce((n, f) => n + famCount(f), 0) : famCount(t));
+  const countFor = (id: SourceId) => (id === 'gemini' ? prompts.length : ideas.filter((i) => i.source === id).length);
+  const famCount = (f: Family) => FAMILY_SOURCES[f].reduce((n, id) => n + countFor(id), 0);
+  const tabCount = (t: Tab) => (t === 'all' ? ideas.length + prompts.length : famCount(t));
   const tabLoading = (t: Tab) => (t === 'all' ? loading.length > 0 : FAMILY_SOURCES[t].some((id) => SOURCE_SECTION[id] && secs[SOURCE_SECTION[id]!] === 'loading'));
 
   const sourceState = (id: SourceId): { state: 'loading' | 'ok' | 'off'; msg?: string } => {
@@ -252,7 +180,7 @@ export default function Report({ query }: { query: ReportQuery }) {
     if (group !== 'all') list = list.filter((i) => i.group === group);
     if (intent !== 'all') list = list.filter((i) => i.intent === intent);
     if (text.trim()) { const t = text.trim().toLowerCase(); list = list.filter((i) => i.text.includes(t)); }
-    return [...list].sort(sort === 'az' ? (a, b) => a.text.localeCompare(b.text) : (a, b) => (b.volume ?? -1) - (a.volume ?? -1));
+    return sort === 'az' ? [...list].sort((a, b) => a.text.localeCompare(b.text)) : list;
   }, [ideas, tab, src, group, intent, text, sort]);
   const visiblePrompts = useMemo(() => {
     let list = prompts;
@@ -262,7 +190,9 @@ export default function Report({ query }: { query: ReportQuery }) {
   }, [prompts, intent, text]);
 
   const groupsHere = GROUP_ORDER.filter((g) => ideas.some((i) => (tab === 'all' || SOURCE_FAMILY[i.source] === tab) && i.group === g));
-  const related = useMemo(() => ideas.filter((i) => i.group === 'questions' || i.group === 'paa').slice(0, 12).map((i) => i.text), [ideas]);
+  const related = useMemo(() => ideas.filter((i) => i.group === 'questions').slice(0, 12).map((i) => i.text), [ideas]);
+  const questionCount = ideas.filter((i) => i.group === 'questions').length;
+  const answering = okSections.filter((s) => (s.kind === 'ai' ? s.prompts.length : s.ideas.length) > 0).length;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -275,19 +205,16 @@ export default function Report({ query }: { query: ReportQuery }) {
   };
 
   const exportCsv = () => {
-    const head = ['source', 'type', 'text', 'group', 'modifier', 'intent', 'intent_source', 'monthly_searches', 'volume_source', 'cpc_inr', 'cpc_usd', 'competition_index', 'location', 'fetched_at', 'provider'];
+    const head = ['source', 'type', 'text', 'group', 'modifier', 'intent', 'intent_method', 'place_used', 'fetched_at', 'collected_via'];
     const meta = (k: SectionKind | undefined) => { const s = k ? secs[k] : null; return s && s !== 'loading' ? s : null; };
     const lines = [head.join(',')];
     for (const i of visibleIdeas) {
       const s = meta(SOURCE_SECTION[i.source]);
-      lines.push([SOURCE_LABEL[i.source], 'keyword', i.text, MOD_LABEL[i.group], i.modifier, i.intent || '', i.intentSource || '', i.volume ?? '', i.volumeSource || '', i.cpcInr ?? '', i.cpcUsd ?? '', i.competition ?? '', s?.locationApplied || '', s?.fetchedAt || '', s ? `${s.provider} – ${s.method}` : ''].map(csvCell).join(','));
+      lines.push([SOURCE_LABEL[i.source], 'search suggestion', i.text, MOD_LABEL[i.group], i.modifier, i.intent, 'wording rules', s?.locationApplied || '', s?.fetchedAt || '', s ? `${s.provider} – ${s.method}` : ''].map(csvCell).join(','));
     }
     if (tab === 'all' || tab === 'ai') {
       const s = meta('ai');
-      for (const p of visiblePrompts) lines.push([SOURCE_LABEL[p.model], 'ai prompt (generated example)', p.text, '', '', p.intents.join(' '), 'model', '', '', '', '', '', s?.locationApplied || '', s?.fetchedAt || '', `${p.modelId}`].map(csvCell).join(','));
-    }
-    if (tab === 'all' || tab === 'shopping') {
-      for (const p of products) lines.push([SOURCE_LABEL[p.source], 'product', p.title, `rank ${p.rank}`, p.merchant || '', '', '', '', '', p.currency === 'INR' ? p.price ?? '' : '', '', '', '', '', p.url || ''].map(csvCell).join(','));
+      for (const p of visiblePrompts) lines.push([SOURCE_LABEL[p.model], 'AI prompt (generated example)', p.text, '', '', p.intents.join(' '), 'model', s?.locationApplied || '', s?.fetchedAt || '', p.modelId].map(csvCell).join(','));
     }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' }));
@@ -295,10 +222,10 @@ export default function Report({ query }: { query: ReportQuery }) {
     a.click(); URL.revokeObjectURL(a.href);
   };
 
-  const allOff = done.length === SECTION_KINDS.length && done.every((s) => s.status === 'not_connected' || s.status === 'unavailable' || s.status === 'error');
+  const allOff = done.length === SECTION_KINDS.length && okSections.length === 0;
   const showIdeas = tab !== 'ai';
   const showPrompts = tab === 'all' || tab === 'ai';
-  const showProducts = tab === 'all' || tab === 'shopping';
+  const skel = <span className="skel" />;
 
   return (
     <main className="rep">
@@ -326,10 +253,10 @@ export default function Report({ query }: { query: ReportQuery }) {
       </header>
 
       <dl className="kpis4">
-        <div><dt>Searches / month</dt><dd><b className="kv">{gLoading ? <span className="skel" /> : fmtV(seed?.volume ?? null)}</b><small>{gOk ? `Google Ads · ${google?.locationApplied || query.region}` : 'Google data not available'}</small>{seed && <Spark pts={seed.trend.map((t) => t.volume)} />}</dd></div>
-        <div><dt>Cost per click</dt><dd><b className="kv">{gLoading ? <span className="skel" /> : seed?.cpcInr != null ? '₹' + seed.cpcInr.toFixed(2) : '–'}</b><small>{seed?.cpcUsd != null ? `US$${seed.cpcUsd.toFixed(2)} from Google Ads` : gOk ? 'Google Ads' : 'Google data not available'}</small></dd></div>
-        <div><dt>Ad competition</dt><dd><b className="kv">{gLoading ? <span className="skel" /> : seed?.competitionLevel ? seed.competitionLevel.toLowerCase() : '–'}</b><small>{seed?.competition != null ? `index ${seed.competition}/100` : gOk ? 'Google Ads' : 'Google data not available'}</small></dd></div>
-        <div><dt>Updated</dt><dd><b className="kv">{gLoading ? <span className="skel" /> : gOk ? when(google!.fetchedAt) : '–'}</b><small>{!gOk ? 'Nothing fetched from Google' : google?.cached ? 'Saved copy, refreshed weekly' : 'Fetched just now'}</small></dd></div>
+        <div><dt>Questions found</dt><dd><b className="kv">{secs.google === 'loading' ? skel : questionCount}</b><small>who, what, how, kya, kaise…</small></dd></div>
+        <div><dt>Search suggestions</dt><dd><b className="kv">{loading.length && !ideas.length ? skel : ideas.length}</b><small>across all search boxes</small></dd></div>
+        <div><dt>Sources answering</dt><dd><b className="kv">{loading.length ? skel : `${answering} of ${SECTION_KINDS.length}`}</b><small>{loading.length ? 'loading…' : 'see the list at the bottom'}</small></dd></div>
+        <div><dt>Updated</dt><dd><b className="kv">{loading.length && !latest ? skel : latest ? when(latest) : '–'}</b><small>{okSections.some((s) => s.cached) ? 'Saved copy, refreshed daily' : latest ? 'Fetched just now' : 'Nothing fetched'}</small></dd></div>
       </dl>
 
       <div className="tabs" role="tablist" aria-label="Sources">
@@ -349,7 +276,7 @@ export default function Report({ query }: { query: ReportQuery }) {
             return (
               <button key={id} type="button" className={'chip' + (src === id ? ' on' : '') + (st.state === 'off' ? ' off' : '')} disabled={st.state === 'off'} title={st.msg} onClick={() => setSrc(id)}>
                 <SourceIcon id={id} size={18} label={false} /> {SOURCE_LABEL[id]}
-                <span className="cnt">{st.state === 'loading' ? '…' : st.state === 'off' ? 'not connected' : countFor(id)}</span>
+                <span className="cnt">{st.state === 'loading' ? '…' : st.state === 'off' ? 'not available' : countFor(id)}</span>
               </button>
             );
           })}
@@ -361,12 +288,10 @@ export default function Report({ query }: { query: ReportQuery }) {
       {allOff && (
         <div className="emptyCard">
           <h2>No live data for this search right now</h2>
-          <p>AskIndia only shows real search data, so nothing is filled in. {done.find((s) => s.message)?.message}</p>
+          <p>AskIndia only shows real search suggestions, so nothing is filled in. {done.find((s) => s.message)?.message}</p>
           <a className="btn" href={`/sources?q=${encodeURIComponent(query.q)}`}>Search published sources instead</a>
         </div>
       )}
-
-      {showProducts && <ProductStrip products={tab === 'shopping' && src !== 'all' ? products.filter((p) => p.source === src) : products} q={query.q} sources={[secs.serp, secs.amazon].filter((s): s is Section => s !== 'loading')} />}
 
       {showPrompts && (prompts.length > 0 || (tab === 'ai' && secs.ai !== 'loading')) && (
         <section className="block" aria-labelledby="aiH">
@@ -374,7 +299,7 @@ export default function Report({ query }: { query: ReportQuery }) {
             <h2 id="aiH"><FamilyIcon id="ai" /> AI prompts</h2>
             <span className="note">Example prompts written by {secs.ai !== 'loading' && secs.ai.provider ? secs.ai.provider : 'an AI model'} for this topic. They show how people ask AI assistants; they are not counts of real usage.</span>
           </div>
-          {secs.ai !== 'loading' && secs.ai.status !== 'ok' && <p className="note">{secs.ai.message || 'No prompts yet.'}</p>}
+          {secs.ai !== 'loading' && secs.ai.status !== 'ok' && <p className="note pad">{secs.ai.message || 'No prompts yet.'}</p>}
           <ul className="rows">
             {(tab === 'all' ? visiblePrompts.slice(0, 5) : visiblePrompts).map((p) => <AiRow key={p.id} p={p} region={query.region} onWrite={setWriteQ} />)}
           </ul>
@@ -385,8 +310,8 @@ export default function Report({ query }: { query: ReportQuery }) {
       {showIdeas && (
         <section className="block" aria-labelledby="kwH">
           <div className="secHead">
-            <h2 id="kwH"><FamilyIcon id={tab === 'all' ? 'search' : tab} /> {tab === 'all' ? 'Searches and questions' : tab === 'shopping' ? 'Shopping searches' : `${FAMILY_LABEL[tab]} searches`}</h2>
-            <span className="note">{visibleIdeas.length} shown</span>
+            <h2 id="kwH"><FamilyIcon id={tab === 'all' ? 'search' : tab} /> {tab === 'all' ? 'What people type' : `${FAMILY_LABEL[tab]} suggestions`}</h2>
+            <span className="note">{visibleIdeas.length} shown · suggestions the search box offers as people type</span>
           </div>
           <div className="filters">
             <label className="sr" htmlFor="ft">Filter</label>
@@ -400,18 +325,18 @@ export default function Report({ query }: { query: ReportQuery }) {
               <option value="all">Any intent</option>{INTENTS.map((i) => <option key={i} value={i}>{INTENT_NAME[i]}</option>)}
             </select>
             <label className="sr" htmlFor="fs">Sort</label>
-            <select id="fs" className="f mini" value={sort} onChange={(e) => setSort(e.target.value as 'volume' | 'az')}>
-              <option value="volume">Most searched first</option><option value="az">A to Z</option>
+            <select id="fs" className="f mini" value={sort} onChange={(e) => setSort(e.target.value as 'source' | 'az')}>
+              <option value="source">By source and type</option><option value="az">A to Z</option>
             </select>
           </div>
-          <div className="rowHead" aria-hidden="true"><span>Source</span><span>Search</span><span>Intent</span><span>Searches/mo</span><span>CPC</span><span /></div>
+          <div className="rowHead" aria-hidden="true"><span>Source</span><span>Suggestion</span><span>Intent</span><span /></div>
           <ul className="rows">
-            {visibleIdeas.slice(0, 300).map((r) => <IdeaRow key={r.id} r={r} onWrite={setWriteQ} />)}
+            {visibleIdeas.slice(0, 400).map((r) => <IdeaRow key={r.id} r={r} onWrite={setWriteQ} />)}
           </ul>
           {!visibleIdeas.length && !loading.length && (ideas.length
             ? <p className="note pad">Nothing matches these filters.</p>
-            : <p className="note pad">No search data could be loaded for this topic right now. {done.find((x) => x.kind !== 'ai' && x.message)?.message} Nothing has been filled in.</p>)}
-          {visibleIdeas.length > 300 && <p className="note pad">Showing the first 300. Export CSV for all {visibleIdeas.length}.</p>}
+            : <p className="note pad">No search suggestions could be loaded for this topic right now. Nothing has been filled in.</p>)}
+          {visibleIdeas.length > 400 && <p className="note pad">Showing the first 400. Export CSV for all {visibleIdeas.length}.</p>}
         </section>
       )}
 
@@ -420,15 +345,15 @@ export default function Report({ query }: { query: ReportQuery }) {
         <ul>
           {done.map((s) => (
             <li key={s.kind}>
-              <b>{({ google: 'Google', serp: 'Google results page', bing: 'Bing', youtube: 'YouTube', amazon: 'Amazon', ai: 'AI prompts' } as Record<SectionKind, string>)[s.kind]}</b>
+              <b>{SECTION_NAME[s.kind]}</b>
               {s.status === 'ok' || s.status === 'empty'
-                ? <> — {s.provider}: {s.method}. Place asked: {s.locationRequested}; place used: {s.locationApplied || 'not reported'}. Fetched {when(s.fetchedAt)}{s.status === 'empty' ? '. Returned nothing.' : '.'}{s.message ? ` ${s.message}` : ''}</>
+                ? <> — {s.provider}: {s.method}. Place asked: {s.locationRequested}; place used: {s.locationApplied || 'not reported'}. Fetched {when(s.fetchedAt)}{s.status === 'empty' ? '. Returned nothing.' : '.'}</>
                 : <> — {s.status === 'not_connected' ? 'not connected' : 'not available'}{s.message ? `: ${s.message}` : ''} {s.status !== 'not_connected' && <button type="button" className="linkish" onClick={() => load(s.kind)}>Try again</button>}</>}
             </li>
           ))}
-          <li><b>TikTok, Instagram, ChatGPT</b> — not connected yet.</li>
+          <li><b>TikTok, Instagram, Amazon, ChatGPT</b> — not available yet.</li>
         </ul>
-        <p className="note">Intent labels come from DataForSEO’s intent model where marked, otherwise from wording rules. A “–” means the source returned no number; it is never a zero.</p>
+        <p className="note">Suggestions are what each search box offers as people type; they show what is commonly searched, not how often. Intent labels are guessed from wording. AskIndia shows no search volumes, so nothing here is an estimate.</p>
       </section>
 
       <ContentDialog question={writeQ} related={related} onClose={() => setWriteQ(null)} />

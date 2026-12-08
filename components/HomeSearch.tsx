@@ -7,7 +7,7 @@ import { FamilyIcon, SourceIcon } from './report/SourceIcon';
 import type { SourceId } from '@/lib/report/types';
 
 const EXAMPLES = ['toys', 'second hand books', 'upsc coaching', 'electric scooter', 'cloud kitchen'];
-const SHOWN: SourceId[] = ['google', 'google_paa', 'bing', 'youtube', 'amazon', 'google_shopping', 'gemini'];
+const SHOWN: SourceId[] = ['google', 'youtube', 'google_shopping', 'bing', 'duckduckgo', 'gemini'];
 
 export default function HomeSearch() {
   const router = useRouter();
@@ -28,7 +28,7 @@ export default function HomeSearch() {
         <div className="homeIn">
           <p className="eyebrow">Free for students</p>
           <h1>See what India asks about any topic</h1>
-          <p className="lede2">Questions people type into Google, YouTube and Amazon, how they ask AI assistants, and the products that come up, each marked with where it came from.</p>
+          <p className="lede2">What people type into Google, YouTube, Google Shopping, Bing and DuckDuckGo, and how they ask AI assistants, each marked with where it came from. Free, no sign-up.</p>
           <form className="homeForm" role="search" onSubmit={(e) => { e.preventDefault(); go(q); }}>
             <div className="homeQ">
               <label className="sr" htmlFor="hq">Topic or keyword</label>
@@ -47,9 +47,9 @@ export default function HomeSearch() {
         </div>
       </section>
       <section className="homeCards" id="how">
-        <div><FamilyIcon id="search" /><h2>Searches and questions</h2><p>Google autocomplete by question word, “People also ask”, Bing and YouTube, with monthly searches and cost per click in rupees.</p></div>
+        <div><FamilyIcon id="search" /><h2>Searches and questions</h2><p>What Google, Bing and DuckDuckGo suggest after who, what, how, kya, kaise, vs, for and every letter of the alphabet.</p></div>
         <div><FamilyIcon id="ai" /><h2>AI prompts</h2><p>How people might ask an AI assistant about your topic. Get a real AI answer and see its tone and the brands it names.</p></div>
-        <div><FamilyIcon id="shopping" /><h2>Top products</h2><p>The ten products shown for your keyword, with picture, price, store and a link.</p></div>
+        <div><FamilyIcon id="shopping" /><h2>Shopping and video</h2><p>What people type into Google Shopping and YouTube, so you see buying questions and how-to searches.</p></div>
         <div><FamilyIcon id="all" /><h2>Write and cite</h2><p>Turn any question into a draft, then <Link href="/sources">find published sources</Link> to back it up.</p></div>
       </section>
       <p className="homeMore note">Need something else? <Link href="/?mode=site">Analyse a website</Link> · <Link href="/research">Research index</Link> · <Link href="/help">Help</Link></p>
