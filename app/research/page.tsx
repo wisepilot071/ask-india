@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { CATEGORIES, COLLECTIONS, allBrands } from '@/lib/research';
 
 export const metadata: Metadata = {
-  title: 'Free research index: what India asks about brands — Khojbin',
+  title: 'Free research index: what India asks about brands — AskIndia',
   description: 'Free market research on what people in India search about well-known brands in travel, education, finance, food, auto, tech, media and more.',
 };
 
@@ -14,7 +14,7 @@ export default function ResearchIndex() {
       <section className="hero band">
         <div className="wrap">
           <p><Link href="/" className="back">← Run your own search</Link></p>
-          <h1>Khojbin Research Index</h1>
+          <h1>AskIndia Research Index</h1>
           <p className="lede">Free market research on {brands.length} brands India searches for. Pick a collection to see every brand in it, then open a brand to see the questions people ask about it.</p>
           <div className="kpis">
             <div><b>{COLLECTIONS.length}</b><span>Collections</span></div>

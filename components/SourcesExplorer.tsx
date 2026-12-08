@@ -106,7 +106,7 @@ export default function SourcesExplorer() {
     a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  const base = 'khojbin-sources-' + new Date().toISOString().slice(0, 10);
+  const base = 'askindia-sources-' + new Date().toISOString().slice(0, 10);
 
   const activeChips = [
     f.from && `From ${f.from}`, f.to && `To ${f.to}`, f.oa && 'Open copy listed', f.type && `Type: ${f.type}`,
@@ -117,7 +117,7 @@ export default function SourcesExplorer() {
       <section className="band slim">
         <div className="wrap">
           <h1 className="ph">Find published sources</h1>
-          <p className="note srcLede">Search papers, reports, books and datasets in <a href="https://openalex.org" target="_blank" rel="noopener noreferrer">OpenAlex</a>, an open index of scholarly works, or look up a DOI through <a href="https://www.crossref.org" target="_blank" rel="noopener noreferrer">Crossref</a>. Khojbin shows what the index reports about access and retractions; it does not read paywalled text or vouch for a source’s quality.</p>
+          <p className="note srcLede">Search papers, reports, books and datasets in <a href="https://openalex.org" target="_blank" rel="noopener noreferrer">OpenAlex</a>, an open index of scholarly works, or look up a DOI through <a href="https://www.crossref.org" target="_blank" rel="noopener noreferrer">Crossref</a>. AskIndia shows what the index reports about access and retractions; it does not read paywalled text or vouch for a source’s quality.</p>
 
           <form className="srcForm" role="search" onSubmit={(e) => { e.preventDefault(); search(f, 1); }}>
             <div className="qrow light">

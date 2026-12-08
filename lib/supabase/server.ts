@@ -30,7 +30,7 @@ export type Viewer = { id: string | null; email: string | null; plan: Plan; plan
 
 const ANON: Viewer = { id: null, email: null, plan: 'anon', planUntil: null, isStudent: false };
 
-/** Khojbin has no paid plans: every signed-in account is an ordinary account. Stored plan columns are ignored. */
+/** AskIndia has no paid plans: every signed-in account is an ordinary account. Stored plan columns are ignored. */
 export function effectivePlan(): Plan { return 'free'; }
 
 export async function getViewer(): Promise<Viewer> {

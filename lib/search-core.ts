@@ -1,7 +1,6 @@
 import 'server-only';
 import { AI_SOURCE, LANGS, diffData, normaliseData, type DataType, type Diff, type ResultData } from './shared';
 import { hasDataForSEO, liveData } from './dataforseo';
-import { aiData, hasAnthropic } from './ai';
 import { adminClient } from './supabase/server';
 import { sha } from './server-utils';
 
@@ -13,7 +12,8 @@ export const cacheDays = () => +(process.env.CACHE_DAYS || 30);
 
 /** True when a paid data source can answer this query. */
 export function canFetch(source: string) {
-  return source === AI_SOURCE ? hasAnthropic() : hasDataForSEO() || hasAnthropic();
+  // AI never stands in for observed search data. The AI-assistants source lives in the report's AI tab.
+  return source !== AI_SOURCE && hasDataForSEO();
 }
 
 /** Fresh cached result, or null. */
@@ -38,20 +38,8 @@ export async function readAnyCache(q: Query): Promise<Result | null> {
 /** Calls the data sources (live first, AI as fallback). Throws when nothing can answer. */
 async function fetchData(q: Query): Promise<{ data: ResultData; dataType: DataType; note?: string }> {
   const lang = LANGS.find((l) => l.label === q.lang) || LANGS[0];
-  if (q.source === AI_SOURCE) {
-    if (!hasAnthropic()) throw new Error('AI questions need an Anthropic API key.');
-    return { data: await aiData(q.keyword, q.region, q.lang, q.source), dataType: 'ai', note: 'Modelled questions people ask AI assistants (AI estimate).' };
-  }
-  if (hasDataForSEO()) {
-    try { return { data: await liveData(q.keyword, q.region, lang.code, q.source), dataType: 'live' }; }
-    catch (e) {
-      if (!hasAnthropic()) throw e;
-      return { data: await aiData(q.keyword, q.region, q.lang, q.source), dataType: 'ai', note: 'Live data was unavailable, so these are AI estimates.' };
-    }
-  }
-  if (hasAnthropic()) return { data: await aiData(q.keyword, q.region, q.lang, q.source), dataType: 'ai', note: 'AI-generated estimates: no search-data provider is connected, so these are not observed searches.' };
-  // Never substitute invented data for a real request.
-  throw new Error('No data source is configured for this source.');
+  if (q.source === AI_SOURCE || !hasDataForSEO()) throw new Error('No search-data provider for this source.');
+  return { data: await liveData(q.keyword, q.region, lang.code, q.source), dataType: 'live' };
 }
 
 /** Fetches fresh data, compares it with the previous snapshot and stores both. */

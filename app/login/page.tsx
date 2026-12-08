@@ -31,7 +31,7 @@ export default function Login() {
   return (
     <main className="band">
       <div className="page" style={{ maxWidth: 460 }}>
-        <h1>Sign in to Khojbin</h1>
+        <h1>Sign in to AskIndia</h1>
         <p className="note">Get more free searches each day and save your research as projects. Sign in with your college email (.ac.in or .edu.in) to be marked as a student.</p>
         <div className="card" style={{ display: 'grid', gap: 12, marginTop: 16 }}>
           <button className="btn" type="button" onClick={google}>Continue with Google</button>

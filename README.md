@@ -1,6 +1,6 @@
-# Khojbin — what India searches
+# AskIndia — what India searches
 
-India-first search listening and keyword research tool. Type a topic, or paste a website, and Khojbin maps what people in India ask about it, with Google Ads monthly searches, CPC in rupees, competition and a 12-month trend. The groups are:
+India-first search listening and keyword research tool. Type a topic, or paste a website, and AskIndia maps what people in India ask about it, with Google Ads monthly searches, CPC in rupees, competition and a 12-month trend. The groups are:
 
 - **Questions**, including kya, kaise, kaun sa and kitna
 - **Prepositions**
@@ -31,7 +31,7 @@ India-first search listening and keyword research tool. Type a topic, or paste a
   - use cases: `/for/[slug]`
   - help and FAQ, privacy, terms
 
-Every number says where it came from (**Autocomplete + Google Ads estimate** or **AI-generated estimate**). A missing number is shown as “–”, never as zero. Khojbin never shows invented data for a real search.
+Every number says where it came from (**Autocomplete + Google Ads estimate** or **AI-generated estimate**). A missing number is shown as “–”, never as zero. AskIndia never shows invented data for a real search.
 
 - **Published sources** (`/sources`): search papers, reports and datasets in OpenAlex; look up a DOI through Crossref. Shows access level (open copy listed / abstract only / details only), retraction and correction notices, and which provider supplied each field. Export selected works as BibTeX, RIS or CSV. Needs no key.
 - **Free.** No plans, payments or upgrades. Fair-use limits are listed at `/help#limits`.

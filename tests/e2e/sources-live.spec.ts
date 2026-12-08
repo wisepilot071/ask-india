@@ -49,7 +49,7 @@ test('@live selected works export as BibTeX with provenance', async ({ page }) =
   await page.locator('.srcCard input[type=checkbox]').first().check();
   await expect(page.getByRole('region', { name: 'Selected sources' })).toContainText('1 selected');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export BibTeX' }).click()]);
-  expect(dl.suggestedFilename()).toMatch(/^khojbin-sources-\d{4}-\d{2}-\d{2}\.bib$/);
+  expect(dl.suggestedFilename()).toMatch(/^askindia-sources-\d{4}-\d{2}-\d{2}\.bib$/);
   const text = await (await dl.createReadStream()).toArray().then((c) => Buffer.concat(c as Buffer[]).toString('utf8'));
   expect(text).toMatch(/^@\w+\{/);
   expect(text).toContain('Record from OpenAlex');

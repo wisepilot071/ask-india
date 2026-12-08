@@ -1,71 +1,21 @@
 import 'server-only';
-import { AI_SOURCE, GROUPS, GROUP_KEYS, INTENT_LABEL, emptyData, intentOf, type Insights, type Intent, type ResultData } from './shared';
+import { type Insights } from './shared';
+import { generateText, hasAI, parseJsonLoose } from './llm';
 
-export const hasAnthropic = () => !!process.env.ANTHROPIC_API_KEY;
+/** True when any AI model (Gemini or Anthropic) is connected. Name kept for older callers. */
+export const hasAnthropic = hasAI;
 
-async function claude(prompt: string, maxTokens: number) {
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'x-api-key': process.env.ANTHROPIC_API_KEY || '',
-      'anthropic-version': '2023-06-01',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
-      max_tokens: maxTokens,
-      messages: [{ role: 'user', content: prompt }],
-    }),
-    cache: 'no-store',
-  });
-  if (!res.ok) throw new Error(`Anthropic HTTP ${res.status}`);
-  const j = await res.json();
-  return (j.content || []).map((c: { text?: string }) => c.text || '').join('');
-}
+const claude = async (prompt: string, maxTokens: number) => (await generateText(prompt, { maxTokens, json: true })).text;
+const parseJSON = (t: string) => parseJsonLoose(t) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-function parseJSON(t: string) {
-  const a = t.indexOf('{'), b = t.lastIndexOf('}');
-  if (a < 0 || b < 0) throw new Error('No JSON in answer');
-  return JSON.parse(t.slice(a, b + 1));
-}
-
-/** AI estimate of Indian search behaviour, used when DataForSEO keys are not set. */
-export async function aiData(keyword: string, region: string, langLabel: string, source: string): Promise<ResultData> {
-  const spec = GROUP_KEYS.map((g) => `"${g}": keys ${GROUPS[g].mods.map((m) => JSON.stringify(m)).join(', ')}`).join('\n');
-  const text = await claude(
-    `You are an Indian search-behaviour analyst. Model what people in ${region}, India type into ${source} about the topic "${keyword}", in ${langLabel}.
-Return ONLY JSON, no prose:
-{"questions":{"what":[{"q":"...","v":1200,"cpc":14.5,"intent":"info"}]}, "prepositions":{...}, "comparisons":{...}, "alphabet":{"a":[...]}, "related":{"related":[...]}}
-Groups and keys:
-${spec}
-Rules: 3 realistic queries per key for questions/prepositions/comparisons, each containing the modifier and the topic. 2 per letter for alphabet (word after the topic starts with that letter). 2 per digit for numbers (the word after the topic starts with that digit, e.g. a price, year, model or size). 8 for related. Indian context: rupee budgets, Indian cities, brands sold in India, exams, festivals, natural Hinglish. v = conservative estimated monthly searches (integer), cpc = estimated Google Ads CPC in INR, intent one of info, buy, local, nav.`,
-    12000,
-  );
-  const raw = parseJSON(text);
-  return cleanAiData(raw);
-}
-
-function cleanAiData(raw: Record<string, Record<string, unknown>>): ResultData {
-  const out = emptyData();
-  for (const g of GROUP_KEYS) for (const m of GROUPS[g].mods) {
-    const arr = (Array.isArray(raw?.[g]?.[m]) ? raw[g][m] : []) as { q?: string; v?: number; cpc?: number; intent?: string }[];
-    out[g][m] = arr.slice(0, 6).map((x) => {
-      const q = String(x.q || '').toLowerCase().slice(0, 140);
-      const intent = (x.intent && x.intent in INTENT_LABEL ? x.intent : intentOf(q)) as Intent;
-      return { q, v: Math.max(0, Math.round(+(x.v || 0))), cpc: Math.max(0, +(+(x.cpc || 0)).toFixed(2)), intent };
-    }).filter((r: { q: string }) => r.q);
-  }
-  return out;
-}
-
-export async function aiInsights(keyword: string, region: string, source: string, rows: { q: string; v: number; intent: string }[], live: boolean): Promise<Insights> {
-  const top = rows.slice(0, 80).map((r) => `${r.q} | ${r.v} | ${r.intent}`).join('\n');
+export async function aiInsights(keyword: string, region: string, source: string, rows: { q: string; v: number | null; intent: string }[], live: boolean): Promise<Insights> {
+  const top = rows.slice(0, 80).map((r) => `${r.q} | ${r.v ?? 'not available'} | ${r.intent}`).join('\n');
   const text = await claude(
     `You help Indian students do market research. Topic: "${keyword}", region: ${region}, source: ${source}.
 Top search queries (query | ${live ? 'Google Ads monthly searches' : 'estimated monthly searches'} | intent):
 ${top}
 Return ONLY JSON:
-{"summary":"3 sentences on what this demand says","painPoints":[5],"audiences":[4],"contentIdeas":[6],"businessIdeas":[4],"seasonality":"1-2 sentences on Indian seasonal peaks","marketSize":"1-2 sentences, a cautious directional estimate with assumptions","cautions":"1 sentence on how far to trust these numbers"}`,
+{"summary":"3 sentences on what this demand says","painPoints":[5],"audiences":[4],"contentIdeas":[6],"businessIdeas":[4],"seasonality":"1-2 sentences on Indian seasonal peaks","marketSize":"1-2 sentences: say that search volumes are not a market size and list what data would be needed","cautions":"1 sentence on how far to trust these numbers"}`,
     2500,
   );
   const j = parseJSON(text);

@@ -62,7 +62,7 @@ export async function POST(req: Request) {
 
   let page: { url: string; title: string; description: string; headings: string[] };
   try {
-    const r = await safeFetch(url, { headers: { 'User-Agent': 'KhojbinBot/1.0 (+keyword research)', Accept: 'text/html' } });
+    const r = await safeFetch(url, { headers: { 'User-Agent': 'AskIndiaBot/1.0 (+keyword research)', Accept: 'text/html' } });
     if (!r.ok) return json({ error: `The website answered with an error (${r.status}).` }, 502);
     if (!/html/i.test(r.headers.get('content-type') || 'text/html')) return json({ error: 'That address is not a web page.' }, 400);
     page = { url: r.url.toString(), ...extract(r.body) };

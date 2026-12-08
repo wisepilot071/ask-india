@@ -1,4 +1,4 @@
-// The Khojbin Research Index: curated Indian brand and category collections, each brand with a public results page.
+// The AskIndia Research Index: curated Indian brand and category collections, each brand with a public results page.
 import { slugify } from './shared';
 
 export type Collection = { slug: string; title: string; category: string; blurb: string; keywords: string[] };

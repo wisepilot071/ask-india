@@ -43,8 +43,8 @@ export async function POST(req: Request) {
   if (!canFetch(q.source)) {
     return json({
       error: q.source === AI_SOURCE
-        ? 'AI-assistant questions are unavailable: no AI model is connected to this Khojbin server yet.'
-        : `${q.source} search questions are unavailable: no search-data provider is connected to this Khojbin server yet. Published sources still work.`,
+        ? 'AI-assistant questions are unavailable: no AI model is connected to this AskIndia server yet.'
+        : `${q.source} search questions are unavailable: no search-data provider is connected to this AskIndia server yet. Published sources still work.`,
       unavailable: true, source: q.source,
     }, 503);
   }

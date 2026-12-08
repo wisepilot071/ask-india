@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { FEATURES } from '@/lib/content';
 
-export const metadata: Metadata = { title: 'Features — Khojbin', description: 'Everything Khojbin does: question research, website analysis, the question wheel, compare over time, alerts, Content Studio, teams and exports.' };
+export const metadata: Metadata = { title: 'Features — AskIndia', description: 'Everything AskIndia does: question research, website analysis, the question wheel, compare over time, alerts, Content Studio, teams and exports.' };
 
 export default function Features() {
   return (

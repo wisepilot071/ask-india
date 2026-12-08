@@ -2,15 +2,15 @@ import 'server-only';
 import { GROUPS, GROUP_KEYS, SUFFIX_MODS, emptyData, intentOf, num, type ResultData, type Row } from './shared';
 
 const API = 'https://api.dataforseo.com/v3';
-const INDIA = 2356;
+export const INDIA = 2356;
 
 // Google Ads / DataForSEO location names ("City,State,Country" or "State,Country").
-const LOC: Record<string, string> = {
+export const LOC: Record<string, string> = {
   Mumbai: 'Mumbai,Maharashtra,India', Delhi: 'Delhi,Delhi,India', Bengaluru: 'Bengaluru,Karnataka,India',
   Hyderabad: 'Hyderabad,Telangana,India', Chennai: 'Chennai,Tamil Nadu,India', Kolkata: 'Kolkata,West Bengal,India',
   Pune: 'Pune,Maharashtra,India', Ahmedabad: 'Ahmedabad,Gujarat,India', Jaipur: 'Jaipur,Rajasthan,India', Lucknow: 'Lucknow,Uttar Pradesh,India',
 };
-function locationFor(region: string): { location_code: number } | { location_name: string } {
+export function locationFor(region: string): { location_code: number } | { location_name: string } {
   if (region === 'All India') return { location_code: INDIA };
   return { location_name: LOC[region] || `${region},India` };
 }

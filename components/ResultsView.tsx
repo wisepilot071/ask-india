@@ -84,7 +84,7 @@ export default function ResultsView(p: {
   });
 
   const copy = async (t: string) => { try { await navigator.clipboard.writeText(t); flash('Copied'); } catch { flash('Copy was blocked by the browser'); } };
-  const fileBase = `khojbin-${q.keyword.replace(/[^a-z0-9]+/g, '-')}`;
+  const fileBase = `askindia-${q.keyword.replace(/[^a-z0-9]+/g, '-')}`;
   const csv = () => {
     // Empty cell = metric not returned (not zero). Cells are escaped against spreadsheet formula injection.
     const head = 'Query,Category,Modifier,Monthly searches (empty = not available),CPC INR (empty = not available),Competition,Intent,Status,Source,Region requested,Language,Data type,Fetched';
@@ -112,7 +112,7 @@ export default function ResultsView(p: {
     ctx.fillText(`${GROUPS[group].label} people in ${q.region} search about “${q.keyword}”`, 12, 26);
     ctx.drawImage(img, 0, cap, w, h);
     ctx.fillStyle = '#5d5a7a'; ctx.font = '11px Inter, Arial, sans-serif';
-    ctx.fillText(`Khojbin · ${q.source} · ${q.lang} · ${dataTypeLabel(dataType)}${p.fetchedAt ? ' · ' + fmtDate(p.fetchedAt) : ''}`, 12, h + cap - 8);
+    ctx.fillText(`AskIndia · ${q.source} · ${q.lang} · ${dataTypeLabel(dataType)}${p.fetchedAt ? ' · ' + fmtDate(p.fetchedAt) : ''}`, 12, h + cap - 8);
     c.toBlob((b) => (b ? save(b, `${fileBase}-${group}.png`) : flash('Could not create the image')), 'image/png');
   };
 
@@ -257,13 +257,13 @@ export default function ResultsView(p: {
 
       <Dialog open={srcOpen} onClose={() => setSrcOpen(false)} title="Where does this data come from?">
         {dataType === 'live' ? (
-          <p>Khojbin sends your topic, combined with question words, prepositions, comparisons, letters and numbers, to {q.source} autocomplete for {q.region}, then looks up each suggestion’s monthly searches, cost per click and competition in Google Ads keyword data (through DataForSEO){p.fetchedAt ? `, on ${fmtDate(p.fetchedAt)}` : ''}. Volumes are Google Ads monthly-average estimates, rounded, for the location Google Ads applied. A “–” means no estimate was returned, which is not the same as zero. Volumes of different suggestions overlap, so they should not be added together.</p>
+          <p>AskIndia sends your topic, combined with question words, prepositions, comparisons, letters and numbers, to {q.source} autocomplete for {q.region}, then looks up each suggestion’s monthly searches, cost per click and competition in Google Ads keyword data (through DataForSEO){p.fetchedAt ? `, on ${fmtDate(p.fetchedAt)}` : ''}. Volumes are Google Ads monthly-average estimates, rounded, for the location Google Ads applied. A “–” means no estimate was returned, which is not the same as zero. Volumes of different suggestions overlap, so they should not be added together.</p>
         ) : dataType === 'ai' ? (
           <p>These searches and numbers are <b>estimates written by an AI model</b> that was asked how people in {q.region} search {q.source === 'AI assistants' ? 'AI assistants' : q.source} about “{q.keyword}”. Use them to explore ideas and direction; check volumes in a keyword tool before you cite them.</p>
         ) : (
-          <p>This project was saved by an older version of Khojbin with <b>example data</b> built from templates. Those searches and numbers are not real. Run the search again to collect real data.</p>
+          <p>This project was saved by an older version of AskIndia with <b>example data</b> built from templates. Those searches and numbers are not real. Run the search again to collect real data.</p>
         )}
-        <p className="note">When the same search was collected before, Khojbin compares the two and marks what is new (NEW) and what dropped out (GONE).</p>
+        <p className="note">When the same search was collected before, AskIndia compares the two and marks what is new (NEW) and what dropped out (GONE).</p>
       </Dialog>
 
       <Dialog open={hidOpen} onClose={() => setHidOpen(false)} title="Hidden from this research">

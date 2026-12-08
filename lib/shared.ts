@@ -26,7 +26,7 @@ export type SearchResponse = {
 export type Hidden = { mods: string[]; queries: string[] };
 
 // ---------- Accounts and fair-use limits ----------
-// Khojbin is free. 'anon' is a signed-out visitor; every signed-in account gets the same limits.
+// AskIndia is free. 'anon' is a signed-out visitor; every signed-in account gets the same limits.
 // Older rows may still carry 'starter' | 'growth' | 'business'; they are treated as an ordinary account.
 export type Plan = 'anon' | 'free' | 'starter' | 'growth' | 'business';
 export type Limits = {
@@ -34,7 +34,7 @@ export type Limits = {
   alerts: number; folders: number; projects: number; seats: number; compare: boolean; history: boolean;
 };
 /** Limits exist to protect shared capacity and paid upstream data, not to sell anything. Override with LIMIT_ANON / LIMIT_ACCOUNT. */
-export const ANON_LIMITS: Limits = { searchesDay: 3, aiSourceMonth: 0, insightsDay: 0, articlesMonth: 0, alerts: 0, folders: 0, projects: 0, seats: 1, compare: false, history: false };
+export const ANON_LIMITS: Limits = { searchesDay: 3, aiSourceMonth: 0, insightsDay: 0, articlesMonth: 3, alerts: 0, folders: 0, projects: 0, seats: 1, compare: false, history: false };
 export const ACCOUNT_LIMITS: Limits = { searchesDay: 25, aiSourceMonth: 60, insightsDay: 10, articlesMonth: 10, alerts: 5, folders: 50, projects: 500, seats: 8, compare: true, history: true };
 export const limitsForPlan = (p: Plan): Limits => (p === 'anon' ? ANON_LIMITS : ACCOUNT_LIMITS);
 export type Insights = {

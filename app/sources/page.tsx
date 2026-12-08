@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import SourcesExplorer from '@/components/SourcesExplorer';
 
 export const metadata: Metadata = {
-  title: 'Find published sources — Khojbin',
+  title: 'Find published sources — AskIndia',
   description: 'Search papers, reports and datasets in OpenAlex and look up DOIs through Crossref, with open-access and retraction status shown for every record.',
 };
 

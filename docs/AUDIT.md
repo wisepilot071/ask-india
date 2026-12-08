@@ -1,4 +1,4 @@
-# Khojbin audit and parity matrix
+# AskIndia audit and parity matrix
 
 Audit date: 8 December 2026. Baseline commit `7e28837` on `main`. Work branch `feat/student-research-slice1`.
 
@@ -35,7 +35,7 @@ Status: **working**, **partial**, **config-blocked** (code exists, cannot run wi
 
 ## 3. Parity matrix (reference = AnswerThePublic report observed 8 Dec 2026; tags: observed / documented / proposed)
 
-| Capability | Reference | Khojbin now | Decision / next |
+| Capability | Reference | AskIndia now | Decision / next |
 | --- | --- | --- | --- |
 | Seed + locale | observed | Topic + website modes, 26 regions, 7 languages | Keep. Record applied locale; add assignment/DOI entry (DOI done on `/sources`). |
 | All-sources report | observed | One source per search | Next: unified report over configured providers with per-source state. |
@@ -53,7 +53,7 @@ Status: **working**, **partial**, **config-blocked** (code exists, cannot run wi
 1. **No invented data on real requests.** `demoData` deleted. Search API returns 503 `{unavailable:true}`; the explorer clears the previous report and explains. Home starts empty with real-search chips and three entry points.
 2. **Commercial removal.** Pricing page, Razorpay routes/lib, prices, promo banner, “upgrade” copy and plan badges removed across 20 files; fair-use limits table on `/help#limits`; `/pricing` redirects.
 3. **Missing ≠ zero.** Nullable `v`/`cpc`; DataForSEO mapping keeps `null` when Ads returns nothing.
-4. **Published sources (`/sources`, `/api/sources/search`, `/api/sources/doi`).** OpenAlex works search with year/type/open-access filters in the URL (restored on back/forward); DOI lookup merges Crossref metadata + update notices (incl. Retraction Watch) with OpenAlex access status, recording which provider supplied which field. Access is reported as “Open copy listed / Abstract only / Details only” — Khojbin does not claim to have read the full text. Selection exports to BibTeX, RIS and CSV with provenance. Results link from any question in the wheel (“Find evidence for this question”).
+4. **Published sources (`/sources`, `/api/sources/search`, `/api/sources/doi`).** OpenAlex works search with year/type/open-access filters in the URL (restored on back/forward); DOI lookup merges Crossref metadata + update notices (incl. Retraction Watch) with OpenAlex access status, recording which provider supplied which field. Access is reported as “Open copy listed / Abstract only / Details only” — AskIndia does not claim to have read the full text. Selection exports to BibTeX, RIS and CSV with provenance. Results link from any question in the wheel (“Find evidence for this question”).
 5. **Hardening.** Indic normalisation fix, CSV formula escaping, http(s)-only links, security headers, per-IP burst limit on the keyless source APIs.
 
 ### Verification
@@ -84,3 +84,45 @@ Known gaps not addressed in this slice: requested-vs-applied locale; server-owne
 ## 6. Rollback
 
 All changes are additive in the database (none) and code-only. Roll back by redeploying the previous Vercel deployment or reverting the branch merge. The removed `/api/razorpay/*` routes had no configured keys and no stored payments.
+
+## 7. Second slice: AskIndia report (8 December 2026)
+
+**What shipped:**
+- Renamed to **AskIndia**.
+- New home page with one search box.
+- Unified report at `/report?q=&region=&lang=`:
+  - Tabs: All, AI Models, Search Engines, Social Media and Shopping, each with counts and source icons.
+  - Metric tiles: searches/month, CPC in ₹ with the US$ value shown, competition, and the update date.
+  - Top 10 products with image, price, store and link.
+  - AI prompts with **Get AI response**: the answer, its tone, the brands named (each checked against the answer text), and whether it was grounded in web search.
+  - **Generate content** on every row.
+  - CSV export with provenance.
+  - A "Where this data comes from" footer.
+- Old `/?q=` links redirect to the report. Projects and website mode still use the explorer.
+
+**Design:**
+- Each source loads on its own through `/api/report/section?kind=`, so a failure shows on that source alone.
+- Results are cached for 7 days per keyword, place and language. Failures are not cached.
+- Requested and applied location are recorded for every source.
+- Products come from Google `popular_products` (which has images), then `shopping` and `commercial_units`, then Amazon Merchant as a fallback.
+- Intent comes from Labs `search_intent`. Where it doesn't answer, wording rules apply, and those rows are marked `rules`.
+
+| Source | Endpoint | Status |
+| --- | --- | --- |
+| Google autocomplete + Ads + intent | `serp/google/autocomplete/live/advanced`, `keywords_data/google_ads/search_volume/live`, `dataforseo_labs/google/search_intent/live` | Built. Blocked: DataForSEO account not verified (40104) |
+| Google results page (PAA, related, products) | `serp/google/organic/live/advanced` | Built. Blocked (same) |
+| Bing | `serp/bing/organic/live/advanced` (India support not documented) | Built. Blocked (same) |
+| YouTube | autocomplete `client=youtube` | Built. Blocked (same) |
+| Amazon keywords + products | `dataforseo_labs/amazon/related_keywords/live`, `merchant/amazon/products/live/advanced` (India support unclear in docs) | Built. Blocked; falls back to "not offered for India" |
+| AI prompts, AI response, drafts | Gemini `generateContent`, `gemini-3.5-flash-lite`, `responseJsonSchema` | **Working** with the owner's key. Google Search grounding returns 429 on this key, so answers are labelled "Not checked against web search" |
+| TikTok, Instagram, ChatGPT | none | Shown as not connected |
+
+**Verification:**
+- `tsc` clean; build clean.
+- Unit tests: 32/32 (mappers tested with fixtures shaped like the documented responses).
+- End-to-end: 26/26 on desktop and mobile, including axe checks on `/report`.
+- Manual check in the browser pane with real keys:
+  - Gemini prompts loaded.
+  - An AI response named Lego, Amazon, FirstCry and Hamleys, each with a verified mention count.
+  - A 900-word draft was generated.
+  - The DataForSEO sources showed "not active yet".

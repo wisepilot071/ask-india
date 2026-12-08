@@ -118,7 +118,7 @@ export default function Studio() {
                 <label>Language<select className="f" value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>{STUDIO_LANGUAGES.map((x) => <option key={x}>{x}</option>)}</select></label>
               </div>
               <label>Length: about {form.words} words<input type="range" min={150} max={2500} step={50} value={form.words} onChange={(e) => setForm({ ...form, words: +e.target.value })} /></label>
-              <label>Related questions to answer (one per line)<textarea className="f" rows={4} value={form.related} onChange={(e) => setForm({ ...form, related: e.target.value })} placeholder="Add questions from your Khojbin results" /></label>
+              <label>Related questions to answer (one per line)<textarea className="f" rows={4} value={form.related} onChange={(e) => setForm({ ...form, related: e.target.value })} placeholder="Add questions from your AskIndia results" /></label>
               <label>Notes for the writer<textarea className="f" rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} maxLength={600} placeholder="Audience, product to mention, things to avoid…" /></label>
               <button className="btn pri" type="submit" disabled={busy || (me ? !me.features.ai : false)}>{busy ? 'Writing… (up to a minute)' : signedIn === false ? 'Sign in to write' : 'Write draft'}</button>
               {busy && <div className="bar dark"><i /></div>}

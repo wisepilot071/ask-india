@@ -11,7 +11,7 @@ export class SourceProviderError extends Error {
 const OPENALEX = 'https://api.openalex.org';
 const CROSSREF = 'https://api.crossref.org';
 const PER_PAGE = 15;
-const UA = `Khojbin/1.0 (+${(process.env.NEXT_PUBLIC_SITE_URL || 'https://khojbin.vercel.app').replace(/\/$/, '')})`;
+const UA = `AskIndia/1.0 (+${(process.env.NEXT_PUBLIC_SITE_URL || 'https://khojbin.vercel.app').replace(/\/$/, '')})`;
 
 const OA_SELECT = [
   'id', 'doi', 'display_name', 'publication_year', 'publication_date', 'type', 'language', 'open_access', 'is_retracted',
