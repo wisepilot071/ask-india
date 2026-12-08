@@ -16,7 +16,7 @@ Last updated: 8 Dec 2026.
 | Env vars | passed | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Production + Preview), `GEMINI_API_KEY` (Production + Preview). |
 | `SUPABASE_SERVICE_ROLE_KEY` | blocked by external dependency | Needed only for legacy features (shared cache, daily quotas, alerts, team invites). The owner must copy it from Supabase → Project settings → API into Vercel. The research workspace does not need it. |
 | Email for sign-up and magic links | blocked by external dependency | Supabase's built-in mailer delivers only to project team members. The owner needs to add custom SMTP (or turn off "Confirm email") and add the site URLs under Auth → URL configuration. Password sign-in works without email for confirmed accounts. |
-| Signed-in end-to-end test accounts | blocked by owner approval | Creating two test users directly in `auth.users` was refused by the session's safety check. Needs the owner's OK, or the owner adds them in Supabase → Authentication → Add user (auto-confirm). Credentials are in the gitignored `.env.local` as `E2E_USER_A_*` / `E2E_USER_B_*`. |
+| Signed-in end-to-end test accounts | passed | Two confirmed test accounts created on 8 Dec 2026 with the owner's OK (`askindia-test-a/b@example.com`, marked `test_account`). Passwords only in the gitignored `.env.local`. Password sign-in checked for both. |
 
 ## Phase 1: entry points, brand, workspace
 
@@ -25,10 +25,10 @@ Last updated: 8 Dec 2026.
 | Ask India name on visible surfaces and metadata | passed | `app/layout.tsx`, `components/Header.tsx`, package name `ask-india` | Browser check; e2e. Cache keys and User-Agent tokens keep `AskIndia` (machine identifiers). |
 | Student-first home: Explore a topic / Find academic sources (DOI aware), website analysis still reachable | passed | `/`, `components/HomeSearch.tsx` | e2e `home starts empty…`, `home: academic sources choice…` |
 | No pricing, plans or example data | passed | | e2e `no commercial UI…`, `home starts empty…` |
-| Research projects: create, rename, question, method (literature review / market research / case study), delete (owner) | passed (code, RLS); signed-in browser run blocked | `/workspace`, `/workspace/[id]`, `app/api/workspace/**`, `lib/workspace/*` | Typecheck, unit tests, signed-out e2e (401/404). Signed-in run waits on test accounts. |
-| Save academic source to project (record refetched server-side from OpenAlex/Crossref) | passed (code); signed-in run blocked | `components/SaveToProject.tsx` on `/sources` | |
+| Research projects: create, rename, question, method (literature review / market research / case study), delete (owner) | passed (local, signed in) | `/workspace`, `/workspace/[id]`, `app/api/workspace/**`, `lib/workspace/*` | `tests/signed-in/research-journey.spec.ts` (run with `npx playwright test -c playwright.signed-in.config.ts`), passed locally 8 Dec 2026. |
+| Save academic source to project (record refetched server-side from OpenAlex/Crossref) | passed (local, signed in) | `components/SaveToProject.tsx` on `/sources` | |
 | Save a search suggestion as a research question, with origin (seed, source, retrieval time, locale) | passed (code); signed-in run blocked | "Save" on each report row | |
-| Evidence: claim + exact excerpt checked word for word against the saved abstract; quote / paraphrase / observation; supports / contradicts / qualifies / background; approve | passed (logic + unit tests) | `app/api/workspace/[id]/items` | `tests/unit/workspace.test.ts` |
+| Evidence: claim + exact excerpt checked word for word against the saved abstract; quote / paraphrase / observation; supports / contradicts / qualifies / background; approve | passed (unit + local signed-in) | `app/api/workspace/[id]/items` | `tests/unit/workspace.test.ts`; journey test refuses an altered excerpt and saves an exact one. |
 | Screening: include / exclude (reason required) / defer | passed (code) | | |
 | Export: Markdown brief with method, limitations, APA-style references; BibTeX; RIS; evidence CSV | passed (unit tests) | `lib/workspace/export.ts` | References are a basic formatter, not a CSL engine (see Phase 3). |
 | Sign-in: email + password, email link, Google | passed (UI); Google provider and SMTP need owner setup | `/login` | e2e `login offers…` |
@@ -44,7 +44,7 @@ Last updated: 8 Dec 2026.
 
 ## Not started yet (next, in order)
 
-1. Signed-in journey e2e ("Do electronic toys improve preschool learning?" → source → evidence → reload → export; second account denied) once test accounts exist.
+1. Signed-in journey on the Vercel Preview: previews sit behind Vercel sign-in, so this needs a protection-bypass secret or the owner running it. Locally it passes: "Do electronic toys improve preschool learning?" → DOI 10.1001/jamapediatrics.2015.3753 saved → altered excerpt refused, exact excerpt saved → note → reload → brief + BibTeX export → second account gets 404 on read/write and the page shows no project → owner deletes it.
 2. Choose a replacement for `ask-india.vercel.app` (taken by another account).
 3. Phase 2: Top Ideas by source overlap, Numbers modifier, filter state in the URL, XLSX export, dated snapshot comparison, tracked topics.
 4. Phase 3: OpenAlex search plan + research log, dedupe across providers, permitted PDF ingestion, Unpaywall, Retraction Watch check, CSL citation engine (APA 7 / MLA 9 / Chicago / IEEE), evidence matrix.
