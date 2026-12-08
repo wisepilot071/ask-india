@@ -43,8 +43,8 @@ export default function Team() {
     <main className="band">
       <div className="page">
         <h1>Team workspace</h1>
-        <p className="note">Share projects with classmates or colleagues. Everyone in a team can open and update the projects saved to it. {d ? `Your plan has ${d.seats} seat${d.seats === 1 ? '' : 's'} per team.` : ''}</p>
-        {err && <p className="err" role="alert">{err} {/upgrade|Growth/i.test(err) && <Link href="/pricing">See plans</Link>}</p>}
+        <p className="note">Share projects with classmates or colleagues. Everyone in a team can open and update the projects saved to it. {d ? `A team can have up to ${d.seats} member${d.seats === 1 ? '' : 's'}.` : ''}</p>
+        {err && <p className="err" role="alert">{err}</p>}
         {ok && <p role="status">{ok}</p>}
         {d?.invites.map((i) => (
           <div key={i.teamId} className="card inviteCard">
@@ -77,7 +77,7 @@ export default function Team() {
                       <input id={'inv-' + t.id} className="f" type="email" value={invite[t.id] || ''} onChange={(e) => setInvite({ ...invite, [t.id]: e.target.value })} placeholder="teammate@college.ac.in" required />
                       <button className="btn pri" type="submit">Invite</button>
                     </form>
-                    <p className="note">{t.members.length} of {d.seats} seats used.</p>
+                    <p className="note">{t.members.length} of {d.seats} places used.</p>
                     {confirm === t.id
                       ? <p><button className="btn" type="button" onClick={() => del(`teamId=${t.id}`)}>Yes, delete this team</button> <button className="btn" type="button" onClick={() => setConfirm(null)}>Keep it</button> <span className="note">Projects stay with the people who saved them.</span></p>
                       : <button className="btn" type="button" onClick={() => setConfirm(t.id)}>Delete team</button>}
@@ -89,7 +89,6 @@ export default function Team() {
               <h2>Create a team</h2>
               <label>Team name<input className="f" value={name} onChange={(e) => setName(e.target.value)} placeholder="Marketing project group" maxLength={60} /></label>
               <button className="btn pri" type="submit">Create team</button>
-              {d.seats < 2 && <p className="note">Teams come with the Growth and Business plans. You can still accept invites on any plan.</p>}
             </form>
           </>
         )}

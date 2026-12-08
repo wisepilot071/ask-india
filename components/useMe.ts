@@ -1,16 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
-import type { Limits, PaidPlan, Period, Plan } from '@/lib/shared';
+import type { Limits, Plan } from '@/lib/shared';
 
 export type Me = {
-  viewer: { email: string | null; plan: Plan; planUntil: string | null; isStudent: boolean; signedIn: boolean };
+  viewer: { email: string | null; plan: Plan; isStudent: boolean; signedIn: boolean };
   limits: Limits;
-  allLimits: Record<Plan, Limits>;
-  prices: Record<PaidPlan, Record<Period, number>>;
-  features: { accounts: boolean; liveData: boolean; ai: boolean; email: boolean; payments: boolean };
+  allLimits: { anon: Limits; account: Limits };
+  features: { accounts: boolean; liveData: boolean; ai: boolean; email: boolean; sources: boolean };
   cacheDays: number;
   support: string | null;
-  promo: { text: string; ends: string } | null;
 };
 
 let cache: Promise<Me | null> | null = null;

@@ -2,7 +2,7 @@ import 'server-only';
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { adminClient, type Viewer } from './supabase/server';
-import { LIMITS, PRICES, type Limits, type PaidPlan, type Period, type Plan } from './shared';
+import { limitsForPlan, type Limits, type Plan } from './shared';
 
 export const json = (body: unknown, status = 200) => NextResponse.json(body, { status });
 
@@ -12,23 +12,16 @@ export function clientIp(req: Request) {
   return (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || req.headers.get('x-real-ip') || 'unknown';
 }
 
-/** Plan limits; daily search limits can be overridden with LIMIT_ANON, LIMIT_FREE, LIMIT_STARTER, LIMIT_GROWTH, LIMIT_BUSINESS. */
+/**
+ * Fair-use limits. Every signed-in account gets the same limits; signed-out visitors get fewer.
+ * Daily search limits can be overridden with LIMIT_ANON and LIMIT_ACCOUNT.
+ */
 export function limitsFor(plan: Plan): Limits {
-  const base = LIMITS[plan];
-  const env = process.env[`LIMIT_${plan.toUpperCase()}`];
+  const base = limitsForPlan(plan);
+  const env = process.env[plan === 'anon' ? 'LIMIT_ANON' : 'LIMIT_ACCOUNT'];
   return env && +env > 0 ? { ...base, searchesDay: +env } : base;
 }
 export const limitFor = (plan: Plan) => limitsFor(plan).searchesDay;
-
-export function priceFor(plan: PaidPlan, period: Period) {
-  const env = process.env[`PRICE_${plan.toUpperCase()}_${period.toUpperCase()}`];
-  return env && +env > 0 ? +env : PRICES[plan][period];
-}
-export function allPrices() {
-  const out = {} as Record<PaidPlan, Record<Period, number>>;
-  for (const p of Object.keys(PRICES) as PaidPlan[]) out[p] = { monthly: priceFor(p, 'monthly'), annual: priceFor(p, 'annual'), lifetime: priceFor(p, 'lifetime') };
-  return out;
-}
 
 export type Bucket = 'search' | 'insight' | 'site' | 'ai-source' | 'article';
 

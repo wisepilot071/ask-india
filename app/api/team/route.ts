@@ -40,7 +40,7 @@ export async function POST(req: Request) {
 
   if (action === 'create') {
     const seats = limitsFor(viewer.plan).seats;
-    if (seats < 2) return json({ error: 'Team workspaces come with the Growth and Business plans.', upgrade: true }, 403);
+    if (seats < 2) return json({ error: 'Sign in to create a team workspace.' }, 403);
     const name = cleanText(b.name, 60).trim() || 'My team';
     const { count } = await admin.from('teams').select('id', { count: 'exact', head: true }).eq('owner_id', viewer.id);
     if ((count || 0) >= 5) return json({ error: 'You can own up to 5 teams.' }, 403);
@@ -60,7 +60,7 @@ export async function POST(req: Request) {
     if (!EMAIL.test(to)) return json({ error: 'Enter a valid email address.' }, 400);
     const seats = limitsFor(viewer.plan).seats;
     const { count } = await admin.from('team_members').select('id', { count: 'exact', head: true }).eq('team_id', teamId);
-    if ((count || 0) >= seats) return json({ error: `Your plan has ${seats} seats, and they are all in use.`, upgrade: true }, 403);
+    if ((count || 0) >= seats) return json({ error: `A team can have up to ${seats} members, and all places are in use.` }, 403);
     const { error } = await admin.from('team_members').insert({ team_id: teamId, email: to, role: 'member', status: 'invited' });
     if (error) return json({ error: error.code === '23505' ? 'That person is already in or invited to this team.' : 'Could not invite.' }, error.code === '23505' ? 409 : 500);
     const link = `${siteUrl()}/team`;

@@ -19,7 +19,7 @@ India-first search listening and keyword research tool. Type a topic, or paste a
   - **data cards** and a sortable **table**
 - **Filter, then export:** filter by text, intent or minimum volume; copy, CSV and PNG image export.
 - **Hide** single searches or whole branches. Hidden items are saved with the project and shown in a "Hidden" list.
-- **NEW / GONE comparison.** Every fresh fetch is stored as a snapshot and compared with the previous one. Paid plans can "Refresh & compare" a saved project.
+- **NEW / GONE comparison.** Every fresh fetch is stored as a snapshot and compared with the previous one. Any signed-in account can "Refresh & compare" a saved project.
 - **Projects:** folders, rename, move, delete, and sharing with a team.
 - **Search history.**
 - **Listening alerts:** weekly re-checks of tracked topics, with an email digest of new questions.
@@ -27,12 +27,14 @@ India-first search listening and keyword research tool. Type a topic, or paste a
 - **Content Studio:** an AI first draft for a question (format, tone, language, length), a Markdown editor and preview, saved drafts, .md and .html download, and **publish to WordPress** with an application password, which is never stored.
 - **Brand research index:** 21 Indian collections with A–Z brand pages; cached data, or example data with a clear label.
 - **Pages:**
-  - pricing: Free, Starter, Growth and Business, each monthly, annual or lifetime, paid by Razorpay
   - features
   - use cases: `/for/[slug]`
   - help and FAQ, privacy, terms
 
-Every number is labelled: **Live Google Ads data**, **AI estimate** or **Example data**.
+Every number says where it came from (**Autocomplete + Google Ads estimate** or **AI-generated estimate**). A missing number is shown as “–”, never as zero. Khojbin never shows invented data for a real search.
+
+- **Published sources** (`/sources`): search papers, reports and datasets in OpenAlex; look up a DOI through Crossref. Shows access level (open copy listed / abstract only / details only), retraction and correction notices, and which provider supplied each field. Export selected works as BibTeX, RIS or CSV. Needs no key.
+- **Free.** No plans, payments or upgrades. Fair-use limits are listed at `/help#limits`.
 
 ## Stack
 - Next.js 15 (App Router) + TypeScript, deployed on Vercel (with Vercel Cron)
@@ -42,13 +44,13 @@ Every number is labelled: **Live Google Ads data**, **AI estimate** or **Example
   - alerts, drafts and payments
 - DataForSEO: Google/YouTube/Shopping autocomplete + Google Ads search volume
 - Anthropic Claude API: insights, website topics, the AI-assistants source, Content Studio, and AI estimates when DataForSEO isn't configured
-- Razorpay: ₹ payments (UPI, cards, netbanking)
+- OpenAlex and Crossref: published sources (no key; optional `OPENALEX_API_KEY`, `CROSSREF_MAILTO`)
 - Resend: alert digests and team invite emails (optional)
 
 ## Data modes (automatic)
 1. DataForSEO keys set → **Live** data.
 2. Only an Anthropic key set → **AI estimate**.
-3. No keys → **Example data** (works offline, no limits).
+3. No keys → search questions are **unavailable** and the app says so. Published sources still work.
 
 Results are cached for `CACHE_DAYS`. Cached searches don't use the daily allowance.
 
@@ -65,22 +67,18 @@ Results are cached for `CACHE_DAYS`. Cached searches don't use the daily allowan
    - `vercel.json` schedules the crons:
      - `/api/cron/alerts`: Mondays 08:00 IST
      - `/api/cron/research`: daily 02:30 IST (prunes old snapshots and optionally warms brand pages)
-7. Razorpay: go to Settings > Webhooks.
-   - URL: `https://YOUR-DOMAIN/api/razorpay/webhook`
-   - Event: `payment.captured`
-   - Secret: the value of `RAZORPAY_WEBHOOK_SECRET`
 
 ## Costs to watch
 - Each new live search makes about 60 autocomplete calls plus one search-volume call.
 - Alerts reuse cached data newer than 6 days and otherwise make a live search.
 - `RESEARCH_WARM_PER_RUN` > 0 spends a live search per brand per night.
 - Content Studio drafts and AI sources call Anthropic.
-- Tune `LIMIT_*`, `CACHE_DAYS`, `ALERTS_PER_RUN` and the per-plan limits in `lib/shared.ts`.
+- Tune `LIMIT_*`, `CACHE_DAYS`, `ALERTS_PER_RUN` and the fair-use limits (`ANON_LIMITS`, `ACCOUNT_LIMITS`) in `lib/shared.ts`.
 
 ## Routes
 **Pages**
 - `/` explorer (`?q=`, `?mode=site`, `?project=`)
-- `/login`, `/pricing`, `/features`, `/features/alerts`, `/for/[slug]`, `/help`, `/privacy`, `/terms`
+- `/sources`, `/login`, `/features`, `/features/alerts`, `/for/[slug]`, `/help`, `/privacy`, `/terms`
 - `/research`, `/research/collections/[slug]`, `/research/on/[slug]`
 - `/projects`, `/history`, `/alerts`, `/team`, `/studio`
 
@@ -92,3 +90,10 @@ Results are cached for `CACHE_DAYS`. Cached searches don't use the daily allowan
 - Payments: `POST /api/razorpay/order`, `POST /api/razorpay/verify`, `POST /api/razorpay/webhook`
 - Scheduled jobs: `GET /api/cron/alerts`, `GET /api/cron/research` (Bearer `CRON_SECRET`)
 - Sign-in: `GET /auth/callback`
+
+## Tests
+- `npm run typecheck` (tsc)
+- `npm test` (Vitest unit tests)
+- `npm run test:e2e` (Playwright + axe, desktop and mobile; builds must exist: run `npm run build` first). Tests tagged `@live` call OpenAlex and Crossref; set `E2E_OFFLINE=1` to skip them.
+
+See `docs/AUDIT.md` for the current audit, parity matrix and blockers.

@@ -45,7 +45,7 @@ export default function Alerts() {
               <button className="btn pri" type="submit" disabled={busy}>{busy ? 'Adding…' : 'Track topic'}</button>
               <p className="note">{list ? `${list.length} of ${meta.limit} topics used.` : ''}</p>
             </form>
-            {err && <p className="err" role="alert">{err} {/upgrade/i.test(err) && <Link href="/pricing">See plans</Link>}</p>}
+            {err && <p className="err" role="alert">{err}</p>}
             {ok && <p role="status">{ok}</p>}
             {list === null ? <p>Loading…</p> : !list.length ? <p className="note" style={{ marginTop: 12 }}>No topics tracked yet.</p> : (
               <div className="plist">

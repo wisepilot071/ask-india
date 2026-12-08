@@ -27,11 +27,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer className="foot">
           <div className="footCols">
             <div><b>Khojbin</b><span>Search research for India</span></div>
-            <nav aria-label="Product"><b>Product</b><Link href="/">Search a topic</Link><Link href="/?mode=site">Analyse a website</Link><Link href="/features">Features</Link><Link href="/features/alerts">Listening alerts</Link><Link href="/studio">Content Studio</Link><Link href="/pricing">Pricing</Link></nav>
+            <nav aria-label="Product"><b>Product</b><Link href="/">Search a topic</Link><Link href="/?mode=site">Analyse a website</Link><Link href="/features">Features</Link><Link href="/features/alerts">Listening alerts</Link><Link href="/studio">Content Studio</Link><Link href="/sources">Published sources</Link></nav>
             <nav aria-label="Research"><b>Research</b><Link href="/research">Brand research index</Link><Link href="/for/students">For students</Link><Link href="/for/seo">For SEO</Link><Link href="/for/content-marketing">For content marketing</Link><Link href="/for/consumer-research">For consumer research</Link></nav>
             <nav aria-label="Help"><b>Help</b><Link href="/help">Help &amp; FAQ</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></nav>
           </div>
-          <span>Volumes: Google Ads data via DataForSEO when shown as “Live”. AI and demo numbers are estimates.</span>
+          <span>Khojbin is free. Every number says where it came from; a missing number is shown as “–”, never as zero.</span>
         </footer>
       </body>
     </html>

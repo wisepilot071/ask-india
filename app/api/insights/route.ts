@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   let remaining: number | null;
   try { remaining = await useQuota(req, viewer, 'insight'); } catch { return json({ error: 'Could not check your daily limit.' }, 503); }
   if (remaining === -1) {
-    return json({ error: viewer.plan === 'anon' ? 'Sign in free to get AI insights.' : 'You have used today’s AI insights. Try again tomorrow or upgrade.', limit: true, plan: viewer.plan }, 429);
+    return json({ error: viewer.plan === 'anon' ? 'Sign in free to get AI insights.' : 'You have reached today’s fair-use limit for AI insights. Try again tomorrow.', limit: true, plan: viewer.plan }, 429);
   }
 
   try {

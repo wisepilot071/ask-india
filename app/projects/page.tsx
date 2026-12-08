@@ -54,9 +54,9 @@ export default function Projects() {
     <main className="band">
       <div className="wrap">
         <h1 className="ph">Projects</h1>
-        <p className="note">Saved research with its results, hidden items and AI insights.{limits ? ` Your plan keeps ${limits.projects.toLocaleString('en-IN')} projects in up to ${limits.folders} folders.` : ''}</p>
+        <p className="note">Saved research with its results, hidden items and AI insights.{limits ? ` You can keep ${limits.projects.toLocaleString('en-IN')} projects in up to ${limits.folders} folders.` : ''}</p>
         {signIn && <div className="card" style={{ marginTop: 16 }}><p>Sign in to save and reopen your research.</p><Link className="btn pri" href="/login?next=/projects">Sign in</Link></div>}
-        {err && <p className="err" role="alert">{err} {/upgrade/i.test(err) && <Link href="/pricing">See plans</Link>}</p>}
+        {err && <p className="err" role="alert">{err}</p>}
         {!signIn && (
           <div className="split">
             <aside className="side" aria-label="Folders">

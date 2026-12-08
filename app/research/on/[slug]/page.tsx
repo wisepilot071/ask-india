@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import ResearchResults from '@/components/ResearchResults';
 import { COLLECTIONS, RESEARCH_QUERY, allBrands, findBrand } from '@/lib/research';
 import { readAnyCache } from '@/lib/search-core';
-import { demoData, flatRows, normKeyword } from '@/lib/shared';
+import { flatRows, normKeyword } from '@/lib/shared';
 
 export const revalidate = 3600;
 
@@ -21,7 +21,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
   const keyword = normKeyword(b.keyword);
   const q = { keyword, ...RESEARCH_QUERY };
   const hit = await readAnyCache(q);
-  const data = hit?.data || demoData(keyword, q.region, q.source);
+  const data = hit?.data || null;
   const cols = COLLECTIONS.filter((c) => b.collections.includes(c.slug));
   return (
     <main>
@@ -30,12 +30,12 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
           <p className="crumbs"><Link href="/research">Research</Link>{cols.map((c) => <span key={c.slug}> · <Link href={`/research/collections/${c.slug}`}>{c.title}</Link></span>)}</p>
           {!hit && (
             <div className="card warnCard">
-              <b>This brand hasn’t been researched yet.</b> What you see below is example data to show the layout, not real searches about {b.keyword}.
+              <b>This brand hasn’t been researched yet.</b> Khojbin has no collected searches about {b.keyword}, and does not show invented ones.
               {' '}<Link className="btn pri" href={`/?q=${encodeURIComponent(keyword)}`}>Run a live search for {b.keyword}</Link>
             </div>
           )}
-          <ResearchResults data={data} dataType={hit?.dataType || 'demo'} query={q} fetchedAt={hit?.fetchedAt || null} diff={hit?.diff || null} />
-          <p className="note" style={{ marginTop: 18 }}>{flatRows(data).length} searches shown. <Link href={`/?q=${encodeURIComponent(keyword)}`}>Open in the explorer</Link> to filter, save, hide items, get AI insights or track this brand weekly.</p>
+          {hit && data && <ResearchResults data={data} dataType={hit.dataType} query={q} fetchedAt={hit.fetchedAt} diff={hit.diff} />}
+          <p className="note" style={{ marginTop: 18 }}>{flatRows(data).length} searches shown. <Link href={`/sources?q=${encodeURIComponent(keyword)}`}>Find published sources</Link>. <Link href={`/?q=${encodeURIComponent(keyword)}`}>Open in the explorer</Link> to filter, save, hide items, get AI insights or track this brand weekly.</p>
         </div>
       </section>
     </main>

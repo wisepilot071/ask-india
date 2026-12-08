@@ -1,5 +1,5 @@
 import 'server-only';
-import { GROUPS, GROUP_KEYS, SUFFIX_MODS, emptyData, intentOf, type ResultData, type Row } from './shared';
+import { GROUPS, GROUP_KEYS, SUFFIX_MODS, emptyData, intentOf, num, type ResultData, type Row } from './shared';
 
 const API = 'https://api.dataforseo.com/v3';
 const INDIA = 2356;
@@ -74,7 +74,7 @@ export async function liveData(keyword: string, region: string, lang: string, so
   jobs.forEach((j, idx) => {
     const list = suggestions[idx].filter((s) => s !== keyword && s.includes(keyword.split(' ')[0]) && !seen.has(s)).slice(0, 8);
     list.forEach((s) => { seen.add(s); all.push(s); });
-    data[j.g][j.m] = list.map((q) => ({ q, v: 0, cpc: 0, intent: intentOf(q) }));
+    data[j.g][j.m] = list.map((q) => ({ q, v: null, cpc: null, intent: intentOf(q) }));
   });
 
   // Volume, CPC, competition and 12-month trend, up to 1,000 keywords per call.
@@ -90,15 +90,16 @@ export async function liveData(keyword: string, region: string, lang: string, so
     for (const r of j.tasks?.[0]?.result || []) {
       const months = Array.isArray(r.monthly_searches) ? r.monthly_searches.slice(0, 12).reverse().map((m: { search_volume: number }) => m.search_volume || 0) : undefined;
       metrics.set(String(r.keyword).toLowerCase(), {
-        v: r.search_volume || 0,
-        cpc: +((r.cpc || 0) * usd).toFixed(2),
+        // Keep "not returned" (null) apart from a real zero.
+        v: typeof r.search_volume === 'number' ? r.search_volume : null,
+        cpc: typeof r.cpc === 'number' ? +(r.cpc * usd).toFixed(2) : null,
         comp: r.competition_index ?? undefined,
         trend: months,
       });
     }
   }
   for (const g of GROUP_KEYS) for (const m of GROUPS[g].mods) {
-    data[g][m] = data[g][m].map((r) => ({ ...r, ...(metrics.get(r.q) || {}) })).sort((a, b) => b.v - a.v);
+    data[g][m] = data[g][m].map((r) => ({ ...r, ...(metrics.get(r.q) || {}) })).sort((a, b) => num(b.v) - num(a.v));
   }
   return data;
 }

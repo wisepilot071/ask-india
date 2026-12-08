@@ -31,7 +31,7 @@ export default function AlertsFeature() {
           </div>
           <h2 className="ph2">How teams use alerts</h2>
           <div className="fgrid">{USES.map((u) => <div key={u.h} className="card feat"><h3>{u.h}</h3><p>{u.p}</p></div>)}</div>
-          <p className="note" style={{ marginTop: 16 }}>Free accounts can track 1 topic; paid plans track more. See <Link href="/pricing">plans</Link>.</p>
+          <p className="note" style={{ marginTop: 16 }}>A free account can track up to 5 topics. See the <Link href="/help#limits">fair-use limits</Link>.</p>
         </div>
       </section>
     </main>

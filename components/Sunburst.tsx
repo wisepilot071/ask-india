@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { GROUPS, fmtV, type GroupKey, type Row } from '@/lib/shared';
+import { GROUPS, fmtV, num, type GroupKey, type Row } from '@/lib/shared';
 
 // Two-ring question wheel: inner ring = ways of asking (modifiers), outer ring = each real query.
 // Colours are literal (not CSS variables) so the PNG export looks the same as the screen.
@@ -60,7 +60,7 @@ export default function Sunburst({ group, keyword, byMod, focus, onFocus, onQuer
             const mid = (a0 + a1) / 2;
             const span = a1 - a0;
             const showMod = span * ((r0 + r1) / 2) > 26;
-            const sum = x.rows.reduce((s, r) => s + r.v, 0);
+            const sum = x.rows.reduce((s, r) => s + num(r.v), 0);
             return (
               <g key={x.m}>
                 <g role="button" tabIndex={0} aria-label={`${x.m}: ${x.rows.length} searches, ${fmtV(sum)} a month. ${focus ? 'Show all' : 'Focus'}`}
@@ -86,7 +86,7 @@ export default function Sunburst({ group, keyword, byMod, focus, onFocus, onQuer
                       style={{ cursor: 'pointer' }} onClick={() => onQuery(r.q, x.m)}
                       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onQuery(r.q, x.m); } }}>
                       <title>{`${r.q} · ${fmtV(r.v)} / month`}</title>
-                      <path d={arc(cx, cy, b0, b1, r1, R)} fill={col} fillOpacity={0.16 + Math.min(0.5, Math.log10(r.v + 1) / 10)} stroke="#fff" strokeWidth={1} />
+                      <path d={arc(cx, cy, b0, b1, r1, R)} fill={col} fillOpacity={0.16 + Math.min(0.5, Math.log10(num(r.v) + 1) / 10)} stroke="#fff" strokeWidth={1} />
                       {thick >= 7 && (
                         <text x={tx} y={ty} fontSize={fs} fill={INK} dominantBaseline="middle"
                           textAnchor={flip ? 'end' : 'start'} transform={`rotate(${flip ? deg + 180 : deg} ${tx} ${ty})`}>

@@ -1,4 +1,4 @@
-import { AI_SOURCE, LANGS, REGIONS, SOURCES, demoData, flatRows, normKeyword, type SearchResponse } from '@/lib/shared';
+import { AI_SOURCE, LANGS, REGIONS, SOURCES, flatRows, normKeyword, type SearchResponse } from '@/lib/shared';
 import { adminClient, getViewer } from '@/lib/supabase/server';
 import { json, limitsFor, useMonthly, useQuota } from '@/lib/server-utils';
 import { canFetch, fetchFresh, readCache, type Query } from '@/lib/search-core';
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   const refresh = body.refresh === true;
   const viewer = await getViewer();
   const limits = limitsFor(viewer.plan);
-  if (refresh && !limits.compare) return json({ error: 'Refreshing a search to compare it over time is part of the paid plans.', upgrade: true }, 403);
+  if (refresh && !limits.compare) return json({ error: 'Sign in to refresh a saved search and compare it over time.', limit: true, plan: viewer.plan }, 401);
 
   const record = async (r: SearchResponse) => {
     const admin = adminClient();
@@ -39,11 +39,14 @@ export async function POST(req: Request) {
     if (hit) return record({ ...hit, remaining: null, plan: viewer.plan });
   }
 
-  // 2. No data source configured: example data, no allowance used.
+  // 2. No data source configured: say so. Never answer a real request with invented data.
   if (!canFetch(q.source)) {
-    if (q.source === AI_SOURCE) return json({ error: 'Questions people ask AI need an Anthropic API key on the server.' }, 501);
-    const r: SearchResponse = { data: demoData(q.keyword, q.region, q.source), dataType: 'demo', cached: false, fetchedAt: new Date().toISOString(), diff: null, remaining: null, plan: viewer.plan, note: 'Example data: add DataForSEO keys for real search volumes.' };
-    return json(r);
+    return json({
+      error: q.source === AI_SOURCE
+        ? 'AI-assistant questions are unavailable: no AI model is connected to this Khojbin server yet.'
+        : `${q.source} search questions are unavailable: no search-data provider is connected to this Khojbin server yet. Published sources still work.`,
+      unavailable: true, source: q.source,
+    }, 503);
   }
 
   // 3. Allowances.
@@ -51,12 +54,12 @@ export async function POST(req: Request) {
     if (!viewer.id) return json({ error: 'Sign in to see what people ask AI assistants.', limit: true, plan: viewer.plan }, 401);
     let left: number | null;
     try { left = await useMonthly(req, viewer, 'ai-source'); } catch { return json({ error: 'Could not check your monthly limit. Try again.' }, 503); }
-    if (left === -1) return json({ error: 'You have used this month’s AI-assistant questions. Upgrade for more.', limit: true, plan: viewer.plan }, 429);
+    if (left === -1) return json({ error: 'You have reached this month’s fair-use limit for AI-assistant questions. It resets on the 1st.', limit: true, plan: viewer.plan }, 429);
   }
   let remaining: number | null;
   try { remaining = await useQuota(req, viewer, 'search'); } catch { return json({ error: 'Could not check your daily limit. Try again.' }, 503); }
   if (remaining === -1) {
-    const msg = viewer.plan === 'anon' ? 'You have used today’s free searches. Sign in for more.' : viewer.plan === 'free' ? 'You have used today’s searches. Upgrade for more, or come back tomorrow.' : 'Daily limit reached. It resets at midnight IST.';
+    const msg = viewer.plan === 'anon' ? 'You have used today’s free searches. Sign in for more.' : 'You have reached today’s fair-use search limit. It resets at midnight IST.';
     return json({ error: msg, limit: true, plan: viewer.plan }, 429);
   }
 

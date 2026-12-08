@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   if (!name) return json({ error: 'Give the folder a name.' }, 400);
   const lim = limitsFor(viewer.plan).folders;
   const { count } = await sb.from('folders').select('id', { count: 'exact', head: true });
-  if ((count || 0) >= lim) return json({ error: `Your plan has ${lim} folder${lim === 1 ? '' : 's'}. Upgrade for more.`, upgrade: true }, 403);
+  if ((count || 0) >= lim) return json({ error: `You can have up to ${lim} folder${lim === 1 ? '' : 's'}. Remove one to add another.` }, 403);
   const { data, error } = await sb.from('folders').insert({ user_id: viewer.id, name }).select('id, name, created_at').single();
   if (error) return json({ error: 'Could not create the folder.' }, 500);
   return json({ folder: data });

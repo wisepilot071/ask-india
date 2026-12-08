@@ -6,11 +6,11 @@ import ResultsView, { type Q } from './ResultsView';
 import Dialog from './Dialog';
 import { requireSignIn, useMe } from './useMe';
 import {
-  AI_SOURCE, LANGS, REGIONS, SOURCES, demoData, diffData, flatRows, normKeyword, normaliseData,
+  AI_SOURCE, LANGS, REGIONS, SOURCES, diffData, flatRows, normKeyword, normaliseData, num,
   type DataType, type Diff, type Hidden, type Insights, type ResultData, type SearchResponse,
 } from '@/lib/shared';
 
-const EXAMPLES = ['upsc coaching', 'cloud kitchen', 'electric scooter', 'mutual funds', 'skincare for oily skin'];
+const EXAMPLES = ['toys', 'second hand books', 'upsc coaching', 'electric scooter', 'cloud kitchen'];
 const NO_HIDDEN: Hidden = { mods: [], queries: [] };
 type Project = { id: string; name: string; mine: boolean; data: ResultData; fetchedAt: string | null };
 type Folder = { id: string; name: string };
@@ -19,22 +19,24 @@ type Team = { id: string; name: string };
 export default function Explorer() {
   const me = useMe();
   const [mode, setMode] = useState<'keyword' | 'site'>('keyword');
-  const [kw, setKw] = useState('laptop for students');
+  const [kw, setKw] = useState('');
   const [site, setSite] = useState('');
   const [siteRes, setSiteRes] = useState<{ title: string; url: string; topics: string[]; method: string } | null>(null);
   const [region, setRegion] = useState<string>('All India');
   const [lang, setLang] = useState(LANGS[0].label);
   const [source, setSource] = useState<string>('Google');
-  const [q, setQ] = useState<Q>({ keyword: 'laptop for students', region: 'All India', lang: LANGS[0].label, source: 'Google' });
+  const [q, setQ] = useState<Q>({ keyword: '', region: 'All India', lang: LANGS[0].label, source: 'Google' });
   const [data, setData] = useState<ResultData | null>(null);
-  const [dataType, setDataType] = useState<DataType>('demo');
+  const [dataType, setDataType] = useState<DataType>('live');
   const [fetchedAt, setFetchedAt] = useState<string | null>(null);
   const [diff, setDiff] = useState<Diff | null>(null);
   const [hidden, setHidden] = useState<Hidden>(NO_HIDDEN);
   const [insights, setInsights] = useState<Insights | null>(null);
   const [project, setProject] = useState<Project | null>(null);
   const [busy, setBusy] = useState(false); const [insBusy, setInsBusy] = useState(false);
-  const [status, setStatus] = useState(''); const [needSignIn, setNeedSignIn] = useState(false); const [needUpgrade, setNeedUpgrade] = useState(false);
+  const [status, setStatus] = useState(''); const [needSignIn, setNeedSignIn] = useState(false);
+  /** Set when a real search could not be answered: no data is shown, and nothing invented is put in its place. */
+  const [unavailable, setUnavailable] = useState<{ keyword: string; message: string } | null>(null);
   const [insErr, setInsErr] = useState('');
   const [toast, setToast] = useState('');
   const [saveOpen, setSaveOpen] = useState(false);
@@ -51,12 +53,20 @@ export default function Explorer() {
   const run = useCallback(async (keyword: string, opts: { r?: string; l?: string; s?: string; refresh?: boolean } = {}) => {
     const qq: Q = { keyword: normKeyword(keyword), region: opts.r ?? region, lang: opts.l ?? lang, source: opts.s ?? source };
     if (qq.keyword.length < 2) { setStatus('Type a topic first.'); return; }
-    setBusy(true); setNeedSignIn(false); setNeedUpgrade(false);
+    setBusy(true); setNeedSignIn(false); setUnavailable(null);
     setStatus(opts.refresh ? `Collecting fresh data for “${qq.keyword}” to compare…` : `Collecting what India asks about “${qq.keyword}”…`);
     try {
       const res = await fetch('/api/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...qq, refresh: !!opts.refresh }) });
       const j = await res.json();
-      if (!res.ok) { setStatus(j.error || 'Search failed.'); setNeedSignIn(!!j.limit && j.plan === 'anon'); setNeedUpgrade(!!j.upgrade || (!!j.limit && j.plan !== 'anon')); return; }
+      if (!res.ok) {
+        setStatus(j.error || 'Search failed.'); setNeedSignIn(!!j.limit && j.plan === 'anon');
+        if (j.unavailable) {
+          // Do not leave an earlier report on screen under a new search.
+          if (!opts.refresh) { setData(null); setProject(null); setQ(qq); setDiff(null); }
+          setUnavailable({ keyword: qq.keyword, message: j.error });
+        }
+        return;
+      }
       const sr = j as SearchResponse;
       if (opts.refresh && project) {
         // Compare with what the project saved, not just the last shared snapshot.
@@ -90,7 +100,7 @@ export default function Explorer() {
     finally { setBusy(false); }
   };
 
-  // First screen: a saved project, a shared ?q= link, or instant example data.
+  // First screen: a saved project, a shared ?q= link, or an empty start (no invented example data).
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     const pid = p.get('project'), qq = p.get('q');
@@ -113,8 +123,6 @@ export default function Explorer() {
       const rr = r && (REGIONS as readonly string[]).includes(r) ? r : undefined, ss = s && (SOURCES as readonly string[]).includes(s) ? s : undefined;
       if (rr) setRegion(rr); if (ss) setSource(ss);
       run(qq, { r: rr, s: ss });
-    } else {
-      setData(demoData('laptop for students')); setDataType('demo'); setStatus('Showing an instant example. Press Search for real results.');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -164,7 +172,7 @@ export default function Explorer() {
   const getInsights = async () => {
     setInsBusy(true); setInsErr('');
     try {
-      const top80 = flatRows(data).sort((a, b) => b.v - a.v).slice(0, 80).map(({ q: qq, v, intent }) => ({ q: qq, v, intent }));
+      const top80 = flatRows(data).sort((a, b) => num(b.v) - num(a.v)).slice(0, 80).map(({ q: qq, v, intent }) => ({ q: qq, v, intent }));
       const res = await fetch('/api/insights', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keyword: q.keyword, region: q.region, source: q.source, rows: top80, dataType }) });
       const j = await res.json();
       if (!res.ok) setInsErr(j.error || 'Could not get insights.');
@@ -203,8 +211,8 @@ export default function Explorer() {
       {project ? (
         <>
           <span className="pill2">Project: {project.name}</span>
-          <button className="btn" type="button" disabled={busy} onClick={() => (canCompare ? run(q.keyword, { r: q.region, l: q.lang, s: q.source, refresh: true }) : (window.location.href = '/pricing'))}
-            title={canCompare ? 'Fetch fresh data and mark what changed' : 'Part of the paid plans'}>Refresh &amp; compare{canCompare ? '' : ' (paid)'}</button>
+          <button className="btn" type="button" disabled={busy || !canCompare} onClick={() => run(q.keyword, { r: q.region, l: q.lang, s: q.source, refresh: true })}
+            title={canCompare ? 'Fetch fresh data and mark what changed' : 'Sign in to refresh and compare'}>Refresh &amp; compare</button>
           {diff && project.mine !== false && <button className="btn pri" type="button" onClick={updateProject}>Update project</button>}
         </>
       ) : <button className="btn pri" type="button" onClick={openSave} disabled={!data}>Save project</button>}
@@ -213,12 +221,11 @@ export default function Explorer() {
 
   return (
     <>
-      {me?.promo && <div className="promo" role="note">{me.promo.text} <Countdown ends={me.promo.ends} /> <Link href="/pricing">See plans</Link></div>}
       <section className="hero band">
         <div className="wrap heroGrid">
           <div>
-            <h1>See what India is <em>asking</em> about any topic</h1>
-            <p className="lede">Type a topic or drop in a website. Khojbin turns it into the real questions people in India search on Google, YouTube and shopping, and what they ask AI assistants, with volumes and CPC in rupees.</p>
+            <h1>What are you <em>researching</em>?</h1>
+            <p className="lede">Start with a topic or a website. See the questions people in India search, find published papers and reports on it, and keep the evidence for your project. Every number says where it came from.</p>
             <div className="modes" role="tablist" aria-label="What to research">
               <button type="button" role="tab" aria-selected={mode === 'keyword'} onClick={() => setMode('keyword')}>Search a topic</button>
               <button type="button" role="tab" aria-selected={mode === 'site'} onClick={() => setMode('site')}>Analyse a website</button>
@@ -227,7 +234,7 @@ export default function Explorer() {
               {mode === 'keyword' ? (
                 <div className="qrow">
                   <label className="sr" htmlFor="kw">Topic or keyword</label>
-                  <input id="kw" value={kw} onChange={(e) => setKw(e.target.value)} placeholder="laptop for students" maxLength={60} autoComplete="off" />
+                  <input id="kw" value={kw} onChange={(e) => setKw(e.target.value)} placeholder="e.g. toys, second hand books, upsc coaching" maxLength={60} autoComplete="off" />
                   <button className="go" type="submit" disabled={busy}>{busy ? 'Searching…' : 'Search'}</button>
                 </div>
               ) : (
@@ -245,21 +252,38 @@ export default function Explorer() {
               {mode === 'site' && siteRes && (
                 <div className="chips"><span>Topics on {siteRes.title.slice(0, 40)}:</span>{siteRes.topics.map((t) => <button key={t} type="button" onClick={() => { setKw(t); setMode('keyword'); run(t); }}>{t}</button>)}</div>
               )}
-              {mode === 'keyword' && <div className="chips"><span>Try:</span>{EXAMPLES.map((x) => <button key={x} type="button" onClick={() => { setKw(x); run(x); }}>{x}</button>)}</div>}
+              {mode === 'keyword' && <div className="chips"><span>Run a real search:</span>{EXAMPLES.map((x) => <button key={x} type="button" onClick={() => { setKw(x); run(x); }}>{x}</button>)}</div>}
               {busy && <div className="bar"><i /></div>}
-              <div className="status" role="status">{status}{needSignIn && <> <Link href="/login">Sign in</Link></>}{needUpgrade && <> <Link href="/pricing">See plans</Link></>}</div>
+              <div className="status" role="status">{status}{needSignIn && <> <Link href="/login">Sign in</Link></>}</div>
             </form>
           </div>
-          <div className="wheelBox">
-            <Wheel data={data} group="questions" keyword={q.keyword} selected={null} onPick={() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' })} />
-            <div className="wcap"><span>Petal length = monthly searches for each way of asking.</span><span>{flatRows(data).filter((r) => r.g === 'questions').length} questions</span></div>
-          </div>
+          {data ? (
+            <div className="wheelBox">
+              <Wheel data={data} group="questions" keyword={q.keyword} selected={null} onPick={() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' })} />
+              <div className="wcap"><span>Petal length = Google Ads monthly-search estimate for each way of asking (– = not available).</span><span>{flatRows(data).filter((r) => r.g === 'questions').length} questions</span></div>
+            </div>
+          ) : (
+            <div className="startBox" aria-label="Three ways into your research">
+              <ol>
+                <li><b>Questions people ask</b><span>Autocomplete questions for India, by region and language, with Google Ads estimates when a search-data provider is connected.</span></li>
+                <li><b>Published evidence</b><span>Papers, reports and datasets from OpenAlex, with DOI lookups through Crossref. <Link href={kw.trim() ? `/sources?q=${encodeURIComponent(kw.trim())}` : '/sources'}>Find sources</Link></span></li>
+                <li><b>Your workspace</b><span>Save searches as projects, compare them over time and export with the source of every number.</span></li>
+              </ol>
+            </div>
+          )}
         </div>
       </section>
 
       <section className="band" id="results">
         <div className="wrap">
-          {!data ? <div className="empty">Search a topic to see what India asks.</div> : (
+          {unavailable ? (
+            <div className="card warnCard" role="status">
+              <h2 className="ph2" style={{ marginTop: 0 }}>No search questions for “{unavailable.keyword}” yet</h2>
+              <p>{unavailable.message}</p>
+              <p>Khojbin does not show made-up searches in their place.</p>
+              <p><Link className="btn pri" href={`/sources?q=${encodeURIComponent(unavailable.keyword)}`}>Find published sources on “{unavailable.keyword}”</Link></p>
+            </div>
+          ) : !data ? <div className="empty">Search a topic to see what India asks, or <Link href="/sources">find published sources</Link>.</div> : (
             <ResultsView data={data} dataType={dataType} query={q} fetchedAt={fetchedAt} diff={diff} cacheDays={me?.cacheDays ?? 30}
               hidden={hidden} onHiddenChange={changeHidden} actions={actions} insightsSlot={insightsSlot} onWrite={write}
               onTrack={dataType === 'demo' ? undefined : track} />
@@ -273,10 +297,10 @@ export default function Explorer() {
           <div className="steps">
             <div><b>Expand</b>Your topic is combined with question words (what, why, kya, kaise), prepositions, comparisons, every letter a–z and every digit 0–9.</div>
             <div><b>Collect</b>Each phrase goes to Google, YouTube or Google Shopping autocomplete for your region and language, so you see what people actually type.</div>
-            <div><b>Score</b>Every idea gets Google Ads monthly searches, CPC in rupees, competition and a 12-month trend.</div>
+            <div><b>Score</b>Each idea gets a Google Ads monthly-search estimate, CPC in rupees, competition and a 12-month trend when the provider returns them. Missing numbers stay missing.</div>
             <div><b>Act</b>Compare over time, get weekly alerts, turn questions into drafts in Content Studio, and AI insights for your project.</div>
           </div>
-          <p className="note" style={{ marginTop: 16 }}>“Live” results come from Google autocomplete and Google Ads keyword data through DataForSEO. “AI estimate” and “Example data” are modelled numbers: use them for direction, not as citations.</p>
+          <p className="note" style={{ marginTop: 16 }}>Autocomplete suggestions and Google Ads estimates come through DataForSEO when it is connected. “AI-generated estimate” results are modelled, not observed: use them for direction, never as citations. Search interest is not proof of demand or market size.</p>
         </div>
       </section>
 
@@ -288,19 +312,11 @@ export default function Explorer() {
           {lists.teams.length > 0 && <label>Share with<select className="f" value={saveForm.teamId} onChange={(e) => setSaveForm({ ...saveForm, teamId: e.target.value })}>
             <option value="">Just me</option>{lists.teams.map((t) => <option key={t.id} value={t.id}>Team: {t.name}</option>)}</select></label>}
           <p className="note">Make folders on the <Link href="/projects">Projects</Link> page. Hidden items and AI insights are saved too.</p>
-          {saveErr && <p className="err">{saveErr} {/upgrade/i.test(saveErr) && <Link href="/pricing">See plans</Link>}</p>}
+          {saveErr && <p className="err">{saveErr}</p>}
           <button className="btn pri" type="submit">Save</button>
         </form>
       </Dialog>
       {toast && <div className="toast" role="status">{toast}</div>}
     </>
   );
-}
-
-function Countdown({ ends }: { ends: string }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
-  const ms = Math.max(0, new Date(ends).getTime() - now);
-  const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, s = Math.floor(ms / 1000) % 60;
-  return <b className="cd" aria-label={`${d} days ${h} hours left`}>{d}d {h}h {m}m {s}s left</b>;
 }

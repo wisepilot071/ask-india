@@ -1,9 +1,14 @@
-// Shared between browser and server: groups, options, types, formatting, demo data.
+// Shared between browser and server: groups, options, types and formatting.
 
 export type Intent = 'info' | 'buy' | 'local' | 'nav';
-export type Row = { q: string; v: number; cpc: number; intent: Intent; comp?: number; trend?: number[] };
+/**
+ * One returned idea. `v` (monthly searches) and `cpc` (rupees) are `null` when no metric was returned for it:
+ * a missing metric is never stored as zero. Rows saved before this rule may hold 0 for "unknown".
+ */
+export type Row = { q: string; v: number | null; cpc: number | null; intent: Intent; comp?: number; trend?: number[] };
 export type GroupKey = 'questions' | 'prepositions' | 'comparisons' | 'alphabet' | 'numbers' | 'related';
 export type ResultData = Record<GroupKey, Record<string, Row[]>>;
+/** 'demo' remains only so rows saved by older versions still open with an "Example data" label. New searches never produce it. */
 export type DataType = 'live' | 'ai' | 'demo';
 /** What changed since the previous snapshot of the same search. */
 export type Diff = { prevAt: string; added: string[]; gone: Record<string, string[]> };
@@ -20,31 +25,18 @@ export type SearchResponse = {
 /** Branches (`g:m`) and single queries the user has hidden from a result. */
 export type Hidden = { mods: string[]; queries: string[] };
 
-// ---------- Plans ----------
+// ---------- Accounts and fair-use limits ----------
+// Khojbin is free. 'anon' is a signed-out visitor; every signed-in account gets the same limits.
+// Older rows may still carry 'starter' | 'growth' | 'business'; they are treated as an ordinary account.
 export type Plan = 'anon' | 'free' | 'starter' | 'growth' | 'business';
-export type PaidPlan = 'starter' | 'growth' | 'business';
-export type Period = 'monthly' | 'annual' | 'lifetime';
 export type Limits = {
   searchesDay: number; aiSourceMonth: number; insightsDay: number; articlesMonth: number;
   alerts: number; folders: number; projects: number; seats: number; compare: boolean; history: boolean;
 };
-export const PLAN_LABEL: Record<Plan, string> = { anon: 'Guest', free: 'Free', starter: 'Starter', growth: 'Growth', business: 'Business' };
-export const LIMITS: Record<Plan, Limits> = {
-  anon: { searchesDay: 3, aiSourceMonth: 0, insightsDay: 0, articlesMonth: 0, alerts: 0, folders: 0, projects: 0, seats: 1, compare: false, history: false },
-  free: { searchesDay: 10, aiSourceMonth: 10, insightsDay: 3, articlesMonth: 2, alerts: 1, folders: 1, projects: 20, seats: 1, compare: false, history: true },
-  starter: { searchesDay: 40, aiSourceMonth: 300, insightsDay: 20, articlesMonth: 10, alerts: 3, folders: 5, projects: 200, seats: 1, compare: true, history: true },
-  growth: { searchesDay: 120, aiSourceMonth: 1500, insightsDay: 60, articlesMonth: 40, alerts: 10, folders: 50, projects: 2000, seats: 3, compare: true, history: true },
-  business: { searchesDay: 400, aiSourceMonth: 6000, insightsDay: 200, articlesMonth: 150, alerts: 50, folders: 500, projects: 20000, seats: 10, compare: true, history: true },
-};
-/** Default prices in rupees. Override any of them with env PRICE_<PLAN>_<PERIOD>, e.g. PRICE_STARTER_MONTHLY. */
-export const PRICES: Record<PaidPlan, Record<Period, number>> = {
-  starter: { monthly: 199, annual: 1499, lifetime: 2999 },
-  growth: { monthly: 499, annual: 3999, lifetime: 7999 },
-  business: { monthly: 1499, annual: 11999, lifetime: 23999 },
-};
-export const PERIOD_DAYS: Record<Period, number | null> = { monthly: 30, annual: 365, lifetime: null };
-export const PAID_PLANS: PaidPlan[] = ['starter', 'growth', 'business'];
-export const isPaid = (p: Plan): p is PaidPlan => (PAID_PLANS as string[]).includes(p);
+/** Limits exist to protect shared capacity and paid upstream data, not to sell anything. Override with LIMIT_ANON / LIMIT_ACCOUNT. */
+export const ANON_LIMITS: Limits = { searchesDay: 3, aiSourceMonth: 0, insightsDay: 0, articlesMonth: 0, alerts: 0, folders: 0, projects: 0, seats: 1, compare: false, history: false };
+export const ACCOUNT_LIMITS: Limits = { searchesDay: 25, aiSourceMonth: 60, insightsDay: 10, articlesMonth: 10, alerts: 5, folders: 50, projects: 500, seats: 8, compare: true, history: true };
+export const limitsForPlan = (p: Plan): Limits => (p === 'anon' ? ANON_LIMITS : ACCOUNT_LIMITS);
 export type Insights = {
   summary: string;
   painPoints: string[];
@@ -100,7 +92,8 @@ export const STUDIO_LANGUAGES = ['English', 'Hinglish', 'Hindi (Devanagari)'];
 export const INTENT_LABEL: Record<Intent, string> = { info: 'Learn', buy: 'Buy', local: 'Local', nav: 'Brand' };
 
 export function normKeyword(s: string) {
-  return s.toLowerCase().replace(/[^\p{L}\p{N}\s.&'-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  // \p{M} keeps the vowel signs and viramas of Indic scripts (खिलौने, தமிழ்); without it they were stripped.
+  return s.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s.&'-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
 }
 
 export function intentOf(q: string): Intent {
@@ -110,14 +103,18 @@ export function intentOf(q: string): Intent {
   return 'info';
 }
 
-export function fmtV(v: number) {
-  v = +v || 0;
+/** Numeric value for sorting and sizing only; a missing metric sorts as 0 but is never shown as 0. */
+export const num = (v: number | null | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+export const hasNum = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
+
+export function fmtV(v: number | null | undefined) {
+  if (!hasNum(v)) return '–';
   if (v >= 1e7) return (v / 1e7).toFixed(1).replace(/\.0$/, '') + ' cr';
   if (v >= 1e5) return (v / 1e5).toFixed(1).replace(/\.0$/, '') + ' lakh';
   if (v >= 1e3) return (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'k';
   return String(Math.round(v));
 }
-export const fmtR = (v: number) => '₹' + (+v || 0).toFixed(2);
+export const fmtR = (v: number | null | undefined) => (hasNum(v) ? '₹' + v.toFixed(2) : '–');
 
 export function emptyData(): ResultData {
   const d = {} as ResultData;
@@ -180,63 +177,4 @@ export function slugify(s: string) {
   return s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80);
 }
 
-export const dataTypeLabel = (t: DataType) => (t === 'live' ? 'Live Google Ads data' : t === 'ai' ? 'AI estimate' : 'Example data');
-
-// ---------- Demo data (used when no data keys are set, and for the first screen) ----------
-function hash(s: string) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; }
-const T: Record<string, string[]> = {
-  what: ['what is the best {k}', 'what is {k} price in india', 'what is {k} meaning in hindi', 'what to check before buying {k}'],
-  why: ['why {k} is important', 'why {k} is so expensive in india', 'why {k} is trending', 'why choose {k}'],
-  how: ['how to choose {k}', 'how to start {k} in india', 'how much {k} cost in india', 'how to get {k} for free'],
-  which: ['which {k} is best in india', 'which {k} is best under budget', 'which {k} for beginners', 'which {k} brand is trusted'],
-  where: ['where to buy {k} in india', 'where to learn {k} online', 'where to find {k} near me'],
-  when: ['when to buy {k} for best price', 'when is {k} sale on amazon', 'when to start {k}'],
-  who: ['who is the best {k} provider', 'who should use {k}', 'who sells {k} cheapest'],
-  can: ['can students afford {k}', 'can i get {k} on emi', 'can {k} be done online'],
-  is: ['is {k} worth it', 'is {k} safe', 'is {k} good for students'],
-  are: ['are {k} worth buying in 2026', 'are {k} reviews genuine'],
-  will: ['will {k} price drop', 'will {k} be useful in future'],
-  kya: ['{k} kya hai', '{k} kya hota hai in hindi', 'kya {k} lena chahiye'],
-  kaise: ['{k} kaise kare', '{k} kaise khareede', '{k} kaise shuru kare'],
-  'kaun sa': ['kaun sa {k} best hai', 'kaun sa {k} le'],
-  kitna: ['{k} kitne ka hai', '{k} me kitna kharcha'],
-  for: ['{k} for students', '{k} for beginners', '{k} for women', '{k} for small business'],
-  with: ['{k} with emi', '{k} with warranty', '{k} with free delivery'],
-  without: ['{k} without credit card', '{k} without investment'],
-  near: ['{k} near me', '{k} near me open now'],
-  to: ['{k} to buy in 2026', '{k} to avoid'],
-  under: ['{k} under 20000', '{k} under 50000', '{k} under 1 lakh'],
-  in: ['{k} in india', '{k} in hindi', '{k} in bangalore', '{k} in delhi'],
-  from: ['{k} from china', '{k} from amazon'],
-  after: ['{k} after 12th', '{k} after graduation'],
-  during: ['{k} during diwali sale', '{k} during exams'],
-  vs: ['{k} vs alternatives', '{k} vs online option', '{k} vs second hand'],
-  versus: ['{k} versus refurbished', '{k} versus renting'],
-  or: ['{k} or rent', '{k} or diy'],
-  and: ['{k} and accessories', '{k} and price list'],
-  like: ['apps like {k}', '{k} like amazon'],
-  'better than': ['better than {k}', '{k} better than imported'],
-  related: ['best {k}', '{k} price', '{k} review', '{k} offers', 'top 10 {k}', '{k} reddit india', '{k} youtube', 'cheap {k}'],
-};
-const ALPHA: Record<string, string> = { a: 'app', b: 'brands', c: 'course', d: 'discount', e: 'emi', f: 'free', g: 'guide', h: 'hindi', i: 'india', j: 'jobs', k: 'kit', l: 'list', m: 'meaning', n: 'near me', o: 'online', p: 'price', q: 'quality', r: 'review', s: 'salary', t: 'tips', u: 'used', v: 'video', w: 'wholesale', x: 'xl size', y: 'youtube', z: 'zomato' };
-
-const NUM: Record<string, string[]> = {
-  '0': ['{k} 0 emi', '{k} 0 cost emi offer'], '1': ['{k} 1 year warranty', '{k} 10000 budget'], '2': ['{k} 2026', '{k} 20000 budget'],
-  '3': ['{k} 3 year plan', '{k} 30000 budget'], '4': ['{k} 4 star rating', '{k} 40000 budget'], '5': ['{k} 5 best options', '{k} 50000 budget'],
-  '6': ['{k} 6 months review'], '7': ['{k} 7 day return'], '8': ['{k} 8gb ram'], '9': ['{k} 99 offer'],
-};
-
-export function demoData(k: string, region = 'All India', source = 'Google'): ResultData {
-  const out = emptyData();
-  for (const g of GROUP_KEYS) for (const m of GROUPS[g].mods) {
-    const tpl = g === 'alphabet' ? [`{k} ${ALPHA[m]}`] : g === 'numbers' ? NUM[m] : T[m] || [`${m} {k}`];
-    out[g][m] = tpl.map((t) => {
-      const q = t.replace('{k}', k);
-      const h = hash(q + region + source);
-      const v = Math.round(Math.pow(10, 1.6 + h * 3.2) / 10) * 10;
-      const trend = Array.from({ length: 12 }, (_, i) => Math.round(v * (0.7 + 0.6 * hash(q + i))));
-      return { q, v, cpc: +(2 + hash(q + 'c') * 38).toFixed(2), intent: intentOf(q), comp: Math.round(hash(q + 'k') * 100), trend };
-    });
-  }
-  return out;
-}
+export const dataTypeLabel = (t: DataType) => (t === 'live' ? 'Autocomplete + Google Ads estimate' : t === 'ai' ? 'AI-generated estimate' : 'Example data (not real searches)');

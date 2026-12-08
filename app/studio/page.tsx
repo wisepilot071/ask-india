@@ -107,7 +107,7 @@ export default function Studio() {
     <main className="band">
       <div className="wrap">
         <h1 className="ph">Content Studio</h1>
-        <p className="note">Turn a real search question into a first draft that answers it directly, for search engines and AI answers. {me && signedIn ? `${me.limits.articlesMonth} drafts a month on your plan.` : ''} {me && !me.features.ai && 'Writing switches on when the site owner adds an Anthropic API key.'}</p>
+        <p className="note">Turn a real search question into a first draft that answers it directly, for search engines and AI answers. {me && signedIn ? `${me.limits.articlesMonth} drafts a month (fair-use limit).` : ''} {me && !me.features.ai && 'Writing switches on when the site owner adds an Anthropic API key.'}</p>
         <div className="studio">
           <aside>
             <form className="card form" onSubmit={generate}>
@@ -139,7 +139,7 @@ export default function Studio() {
             </div>
           </aside>
           <section className="card editor" aria-label="Draft">
-            {err && <p className="err" role="alert">{err} {/upgrade/i.test(err) && <Link href="/pricing">See plans</Link>}</p>}
+            {err && <p className="err" role="alert">{err}</p>}
             {msg && <p role="status" className="note">{msg}</p>}
             {!doc.body ? (
               <div className="empty"><p>Pick a question from your results (the ✎ button) or type one, then press “Write draft”.</p><Link className="btn" href="/">Find questions to answer</Link></div>

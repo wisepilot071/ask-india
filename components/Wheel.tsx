@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { GROUPS, fmtV, type GroupKey, type ResultData } from '@/lib/shared';
+import { GROUPS, fmtV, num, type GroupKey, type ResultData } from '@/lib/shared';
 
 // Rangoli wheel: one petal per modifier, length = total searches, dots = individual queries.
 export default function Wheel({ data, group, keyword, selected, onPick }: {
@@ -17,7 +17,7 @@ export default function Wheel({ data, group, keyword, selected, onPick }: {
   const { w: W, h: H } = size;
   const mods = GROUPS[group].mods;
   const d = data?.[group] || {};
-  const sums = mods.map((m) => (d[m] || []).reduce((a, r) => a + r.v, 0));
+  const sums = mods.map((m) => (d[m] || []).reduce((a, r) => a + num(r.v), 0));
   const mx = Math.max(1, ...sums);
   const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2, small = W < 520;
   const r0 = R * 0.2, maxL = R * (small ? 0.5 : 0.56), N = mods.length;
@@ -49,7 +49,7 @@ export default function Wheel({ data, group, keyword, selected, onPick }: {
                   fill={col} fillOpacity={sel ? 0.95 : 0.55} stroke={sel ? '#fff' : col} strokeWidth={sel ? 2 : 1} />
                 {rows.map((r, j) => {
                   const rr = r0 + L * ((j + 1) / (rows.length + 1));
-                  return <circle key={j} cx={cx + ca * rr} cy={cy + sa * rr} r={2 + Math.min(4, Math.log10(r.v + 1))} fill="#fff" fillOpacity={0.85} />;
+                  return <circle key={j} cx={cx + ca * rr} cy={cy + sa * rr} r={2 + Math.min(4, Math.log10(num(r.v) + 1))} fill="#fff" fillOpacity={0.85} />;
                 })}
                 {showLabel && (
                   <text x={cx + ca * lr} y={cy + sa * lr} textAnchor={anchor} dominantBaseline="middle" fill={sel ? '#ffb366' : '#e8e6ff'}

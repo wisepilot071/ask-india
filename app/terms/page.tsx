@@ -15,11 +15,9 @@ export default function Terms() {
           <li>AI-written drafts and insights can contain mistakes. You are responsible for what you publish.</li>
           <li>Only analyse websites and publish to WordPress sites you have the right to use.</li>
         </ul>
-        <h2>Plans and payments</h2>
+        <h2>Cost and limits</h2>
         <ul>
-          <li>Prices are in Indian rupees. Monthly and annual plans give access for 30 or 365 days from payment and do not renew automatically. Lifetime plans have no end date for as long as the service runs.</li>
-          <li>Buying the same plan again adds time. Moving to a higher plan starts it from the day you pay.</li>
-          <li>Refund requests are handled by the site owner; payment disputes go through Razorpay.</li>
+          <li>Khojbin is free and takes no payments. Fair-use limits protect shared capacity and are listed on the help page.</li>
         </ul>
         <h2>Teams</h2>
         <p>Team owners control who is in their team. Projects saved to a team can be opened and updated by every member; only the person who saved a project can delete it.</p>

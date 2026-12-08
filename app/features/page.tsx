@@ -11,7 +11,7 @@ export default function Features() {
         <div className="wrap">
           <h1>Everything you need to research what India <em>asks</em></h1>
           <p className="lede">From one topic to a full picture of demand, and from a single question to a published draft.</p>
-          <p><Link className="go" href="/" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>Start a free search</Link> <Link className="btn" href="/pricing">See plans</Link></p>
+          <p><Link className="go" href="/" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>Start a free search</Link> <Link className="btn" href="/sources">Find published sources</Link></p>
         </div>
       </section>
       <section className="band">
@@ -20,7 +20,7 @@ export default function Features() {
             <article key={f.id} id={f.id} className="card feat">
               <h2>{f.h}</h2>
               <p>{f.p}</p>
-              <span className="pill2">{f.plan}</span>
+              <span className="pill2">{f.access}</span>
               {f.id === 'alerts' && <p><Link href="/features/alerts">How alerts work →</Link></p>}
               {f.id === 'studio' && <p><Link href="/studio">Open Content Studio →</Link></p>}
               {f.id === 'index' && <p><Link href="/research">Browse the index →</Link></p>}

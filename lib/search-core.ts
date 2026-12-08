@@ -1,5 +1,5 @@
 import 'server-only';
-import { AI_SOURCE, LANGS, demoData, diffData, normaliseData, type DataType, type Diff, type ResultData } from './shared';
+import { AI_SOURCE, LANGS, diffData, normaliseData, type DataType, type Diff, type ResultData } from './shared';
 import { hasDataForSEO, liveData } from './dataforseo';
 import { aiData, hasAnthropic } from './ai';
 import { adminClient } from './supabase/server';
@@ -49,8 +49,9 @@ async function fetchData(q: Query): Promise<{ data: ResultData; dataType: DataTy
       return { data: await aiData(q.keyword, q.region, q.lang, q.source), dataType: 'ai', note: 'Live data was unavailable, so these are AI estimates.' };
     }
   }
-  if (hasAnthropic()) return { data: await aiData(q.keyword, q.region, q.lang, q.source), dataType: 'ai', note: 'AI estimates: add DataForSEO keys for Google Ads volumes.' };
-  return { data: demoData(q.keyword, q.region, q.source), dataType: 'demo', note: 'Example data: add DataForSEO keys for real search volumes.' };
+  if (hasAnthropic()) return { data: await aiData(q.keyword, q.region, q.lang, q.source), dataType: 'ai', note: 'AI-generated estimates: no search-data provider is connected, so these are not observed searches.' };
+  // Never substitute invented data for a real request.
+  throw new Error('No data source is configured for this source.');
 }
 
 /** Fetches fresh data, compares it with the previous snapshot and stores both. */
@@ -59,7 +60,7 @@ export async function fetchFresh(q: Query): Promise<Result> {
   const fetchedAt = new Date().toISOString();
   const admin = adminClient();
   let diff: Diff | null = null;
-  if (admin && dataType !== 'demo') {
+  if (admin) {
     const key = cacheKey(q);
     const { data: prev } = await admin.from('search_snapshots').select('data, created_at').eq('key', key).order('created_at', { ascending: false }).limit(1).maybeSingle();
     if (prev) diff = diffData(normaliseData(prev.data), data, prev.created_at);

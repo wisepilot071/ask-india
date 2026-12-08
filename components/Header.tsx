@@ -2,7 +2,6 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { browserClient } from '@/lib/supabase/browser';
-import { PLAN_LABEL, isPaid } from '@/lib/shared';
 import { USE_CASES } from '@/lib/content';
 import { useMe } from './useMe';
 
@@ -41,7 +40,6 @@ export default function Header() {
     if (sb) await sb.auth.signOut();
     window.location.href = '/';
   };
-  const plan = me?.viewer.plan;
   return (
     <header className="top">
       <Link href="/" className="logo"><Logo />Khojbin <small>what India searches</small></Link>
@@ -49,6 +47,7 @@ export default function Header() {
         <Menu label="Research">
           <Link href="/">Search a topic</Link>
           <Link href="/?mode=site">Analyse a website</Link>
+          <Link href="/sources">Find published sources</Link>
           <Link href="/research">Free research index</Link>
           <Link href="/#how">How it works</Link>
           <Link href="/help">Help and FAQ</Link>
@@ -63,22 +62,20 @@ export default function Header() {
         <Menu label="Use cases">
           {USE_CASES.map((u) => <Link key={u.slug} href={`/for/${u.slug}`}>{u.title}</Link>)}
         </Menu>
-        <Link href="/pricing">Pricing</Link>
         {me?.viewer.signedIn ? (
-          <Menu label={plan && isPaid(plan) ? `Account · ${PLAN_LABEL[plan]}` : 'Account'}>
+          <Menu label="Account">
             <span className="menuNote">{me.viewer.email}</span>
             <Link href="/projects">Projects and folders</Link>
             <Link href="/history">Search history</Link>
             <Link href="/alerts">Listening alerts</Link>
             <Link href="/studio">Content Studio drafts</Link>
             <Link href="/team">Team</Link>
-            <Link href="/pricing">{plan && isPaid(plan) ? 'Plan and billing' : 'Upgrade'}</Link>
             <button type="button" onClick={signOut}>Sign out</button>
           </Menu>
         ) : me?.features.accounts ? (
           <>
             <Link href="/login">Sign in</Link>
-            <Link href="/login" className="pro">Get started free</Link>
+            <Link href="/login" className="pro">Create a free account</Link>
           </>
         ) : null}
       </nav>

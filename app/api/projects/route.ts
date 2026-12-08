@@ -46,7 +46,7 @@ export async function POST(req: Request) {
   if (JSON.stringify(b.data).length > 1_200_000) return json({ error: 'Project is too large.' }, 413);
   const lim = limitsFor(viewer.plan);
   const { count } = await sb.from('projects').select('id', { count: 'exact', head: true }).eq('user_id', viewer.id);
-  if ((count || 0) >= lim.projects) return json({ error: `Your plan keeps ${lim.projects} projects. Delete one or upgrade.`, upgrade: true }, 403);
+  if ((count || 0) >= lim.projects) return json({ error: `You can keep up to ${lim.projects} projects. Delete one to save another.` }, 403);
   const row = {
     user_id: viewer.id,
     name: cleanText(b.name, 80) || cleanText(b.keyword, 60),

@@ -22,7 +22,7 @@ export default async function UseCase({ params }: { params: Promise<{ slug: stri
           <p className="note" style={{ color: '#c9c7ff' }}>Khojbin for {u.title}</p>
           <h1>{u.headline}</h1>
           <p className="lede">{u.intro}</p>
-          <p><Link className="go" href="/" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>Try a free search</Link> <Link className="btn" href="/pricing">See plans</Link></p>
+          <p><Link className="go" href="/" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>Try a free search</Link> <Link className="btn" href="/sources">Find published sources</Link></p>
         </div>
       </section>
       <section className="band">

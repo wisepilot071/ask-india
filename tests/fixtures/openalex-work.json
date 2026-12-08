@@ -1,0 +1,20 @@
+{
+  "id": "https://openalex.org/W4226178371",
+  "doi": "https://doi.org/10.53730/ijhs.v6ns1.5501",
+  "display_name": "Analysis of Chinese toy market in India with special reference to toy sellers: A study of Delhi NCR",
+  "publication_year": 2022,
+  "publication_date": "2022-04-01",
+  "type": "article",
+  "language": "en",
+  "open_access": { "is_oa": true, "oa_status": "diamond", "oa_url": "https://sciencescholar.us/journal/index.php/ijhs/article/download/5501/1585" },
+  "is_retracted": false,
+  "primary_location": {
+    "landing_page_url": "https://doi.org/10.53730/ijhs.v6ns1.5501",
+    "license": "cc-by-nc-nd",
+    "source": { "display_name": "International Journal of Health Sciences", "host_organization_name": "Universidad Técnica de Manabí", "is_suspected_hijacked": false }
+  },
+  "best_oa_location": { "pdf_url": "https://sciencescholar.us/journal/index.php/ijhs/article/download/5501/1585", "license": "cc-by-nc-nd" },
+  "authorships": [{ "author": { "display_name": "A. Kumar" } }],
+  "abstract_inverted_index": { "This": [0], "study": [1], "examines": [2], "toy": [3], "sellers": [4], "in": [5], "Delhi": [6], "NCR": [7] },
+  "cited_by_count": 3
+}

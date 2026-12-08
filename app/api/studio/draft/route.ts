@@ -24,7 +24,7 @@ export async function POST(req: Request) {
 
   let left: number | null;
   try { left = await useMonthly(req, viewer, 'article'); } catch { return json({ error: 'Could not check your monthly limit.' }, 503); }
-  if (left === -1) return json({ error: 'You have used this month’s articles. Upgrade for more.', upgrade: true }, 429);
+  if (left === -1) return json({ error: 'You have reached this month’s fair-use limit for drafts. It resets on the 1st.' }, 429);
 
   try {
     const draft = await aiDraft({ question, format, tone, language, words, related, notes });

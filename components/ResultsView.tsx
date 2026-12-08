@@ -2,8 +2,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import Sunburst from './Sunburst';
 import Dialog from './Dialog';
+import { csvCell } from '@/lib/sources/format';
 import {
-  GROUPS, GROUP_COLOR, GROUP_KEYS, INTENT_LABEL, applyHidden, dataTypeLabel, flatRows, fmtR, fmtV, modKey, searchUrl,
+  GROUPS, GROUP_COLOR, GROUP_KEYS, INTENT_LABEL, applyHidden, dataTypeLabel, flatRows, fmtR, fmtV, hasNum, modKey, num, searchUrl,
   type DataType, type Diff, type GroupKey, type Hidden, type ResultData,
 } from '@/lib/shared';
 
@@ -20,7 +21,7 @@ function Spark({ v }: { v?: number[] }) {
 }
 
 /** Background strength for the volume chip: stronger for bigger numbers (log scale). */
-const heat = (v: number) => Math.min(1, Math.log10(v + 1) / 6);
+const heat = (v: number | null) => Math.min(1, Math.log10(num(v) + 1) / 6);
 
 const fmtDate = (s: string) => new Date(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -49,10 +50,10 @@ export default function ResultsView(p: {
 
   const shown = useMemo(() => {
     const f = flt.trim().toLowerCase();
-    return rows.filter((r) => r.g === group && (!f || r.q.includes(f)) && (!intentF || r.intent === intentF) && r.v >= minV);
+    return rows.filter((r) => r.g === group && (!f || r.q.includes(f)) && (!intentF || r.intent === intentF) && (minV <= 0 || num(r.v) >= minV));
   }, [rows, group, flt, intentF, minV]);
   const byMod = useMemo(() => GROUPS[group].mods.map((m) => ({
-    m, rows: shown.filter((r) => r.m === m).sort((a, b) => b.v - a.v).map((r) => ({ ...r, isNew: newSet.has(r.q) })),
+    m, rows: shown.filter((r) => r.m === m).sort((a, b) => num(b.v) - num(a.v)).map((r) => ({ ...r, isNew: newSet.has(r.q) })),
   })), [shown, group, newSet]);
   const sorted = useMemo(() => {
     const s = shown.slice(); const { c, d } = sort;
@@ -60,10 +61,12 @@ export default function ResultsView(p: {
     return s;
   }, [shown, sort]);
 
-  const top = rows.slice().sort((a, b) => b.v - a.v);
-  const preview = rows.filter((r) => r.g === 'questions').sort((a, b) => b.v - a.v).slice(0, 6);
-  const total = rows.reduce((a, r) => a + r.v, 0);
-  const avgCpc = rows.length ? rows.reduce((a, r) => a + r.cpc, 0) / rows.length : 0;
+  const top = rows.slice().sort((a, b) => num(b.v) - num(a.v));
+  const preview = rows.filter((r) => r.g === 'questions').sort((a, b) => num(b.v) - num(a.v)).slice(0, 6);
+  // Volumes of overlapping searches are not added up: that would not be a market size.
+  const withVolume = rows.filter((r) => hasNum(r.v)).length;
+  const cpcRows = rows.filter((r) => hasNum(r.cpc));
+  const avgCpc = cpcRows.length ? cpcRows.reduce((a, r) => a + num(r.cpc), 0) / cpcRows.length : null;
   const buyPct = rows.length ? Math.round((rows.filter((r) => r.intent === 'buy').length / rows.length) * 100) : 0;
   const ageDays = p.fetchedAt ? Math.floor((Date.now() - new Date(p.fetchedAt).getTime()) / 864e5) : null;
   const refreshIn = ageDays != null ? Math.max(0, p.cacheDays - ageDays) : null;
@@ -83,9 +86,9 @@ export default function ResultsView(p: {
   const copy = async (t: string) => { try { await navigator.clipboard.writeText(t); flash('Copied'); } catch { flash('Copy was blocked by the browser'); } };
   const fileBase = `khojbin-${q.keyword.replace(/[^a-z0-9]+/g, '-')}`;
   const csv = () => {
-    const e = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const head = 'Query,Category,Modifier,Monthly searches,CPC INR,Competition,Intent,Status,Source,Region,Language,Data type,Fetched';
-    return [head, ...rows.map((r) => [r.q, GROUPS[r.g].label, r.m, r.v, r.cpc, r.comp ?? '', INTENT_LABEL[r.intent], newSet.has(r.q) ? 'New' : '', q.source, q.region, q.lang, dataTypeLabel(dataType), p.fetchedAt || ''].map(e).join(','))].join('\n');
+    // Empty cell = metric not returned (not zero). Cells are escaped against spreadsheet formula injection.
+    const head = 'Query,Category,Modifier,Monthly searches (empty = not available),CPC INR (empty = not available),Competition,Intent,Status,Source,Region requested,Language,Data type,Fetched';
+    return [head, ...rows.map((r) => [r.q, GROUPS[r.g].label, r.m, r.v, r.cpc, r.comp ?? '', INTENT_LABEL[r.intent], newSet.has(r.q) ? 'New' : '', q.source, q.region, q.lang, dataTypeLabel(dataType), p.fetchedAt || ''].map(csvCell).join(','))].join('\r\n');
   };
   const save = (blob: Blob, name: string) => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
@@ -150,7 +153,7 @@ export default function ResultsView(p: {
       </div>
 
       <div className="stats">
-        {[[rows.length.toLocaleString('en-IN'), 'Ideas found'], [fmtV(total), 'Monthly searches'], [fmtR(avgCpc), 'Avg CPC'], [buyPct + '%', 'Buying intent'], [top[0] ? fmtV(top[0].v) : '–', 'Top query volume']].map(([b, s]) => (
+        {[[rows.length.toLocaleString('en-IN'), 'Ideas found'], [`${withVolume.toLocaleString('en-IN')} of ${rows.length.toLocaleString('en-IN')}`, 'Ideas with a volume estimate'], [fmtR(avgCpc), 'Avg CPC (where known)'], [buyPct + '%', 'Buying intent'], [top[0] ? fmtV(top[0].v) : '–', 'Top query volume']].map(([b, s]) => (
           <div className="stat" key={s}><b>{b}</b><span>{s}</span></div>
         ))}
       </div>
@@ -179,7 +182,7 @@ export default function ResultsView(p: {
             <select id="it" value={intentF} onChange={(e) => setIntentF(e.target.value)}><option value="">All intents</option><option value="info">Learn</option><option value="buy">Buy</option><option value="local">Local</option><option value="nav">Brand</option></select>
             <label className="sr" htmlFor="mv">Minimum searches</label>
             <select id="mv" value={minV} onChange={(e) => setMinV(+e.target.value)}><option value={0}>Any volume</option><option value={100}>100+ / month</option><option value={1000}>1k+ / month</option><option value={10000}>10k+ / month</option></select>
-            <button className="btn" type="button" onClick={() => copy(shown.map((r) => `${r.q}\t${r.v}`).join('\n'))}>Copy list</button>
+            <button className="btn" type="button" onClick={() => copy(shown.map((r) => `${r.q}\t${hasNum(r.v) ? r.v : ''}`).join('\n'))}>Copy list</button>
             <button className="btn" type="button" onClick={downloadCsv}>Export CSV</button>
             <button className="btn" type="button" onClick={view === 'wheel' ? downloadPng : () => { setView('wheel'); flash('Wheel shown: press Export image again'); }}>Export image</button>
             {canHide && hiddenCount > 0 && <button className="btn" type="button" onClick={() => setHidOpen(true)}>Hidden ({hiddenCount})</button>}
@@ -195,6 +198,7 @@ export default function ResultsView(p: {
                     <div><b>{picked.q}</b> {newSet.has(picked.q) && <span className="newTag">NEW</span>}
                       <div className="note">{fmtV(pickedRow.v)} searches a month · CPC {fmtR(pickedRow.cpc)} · {INTENT_LABEL[pickedRow.intent]}</div></div>
                     <a className="btn" href={searchUrl(q.source, picked.q)} target="_blank" rel="noopener noreferrer">See results</a>
+                    <a className="btn" href={`/sources?q=${encodeURIComponent(picked.q)}`}>Find evidence for this question</a>
                     {p.onWrite && <button className="btn" type="button" onClick={() => p.onWrite!(picked.q, related(picked.m))}>Write about it</button>}
                     {canHide && <button className="btn" type="button" onClick={() => hide('query', picked.q)}>Hide</button>}
                     {canHide && <button className="btn" type="button" onClick={() => hide('mod', modKey(group, picked.m))}>Hide “{picked.m}” branch</button>}
@@ -230,7 +234,7 @@ export default function ResultsView(p: {
                   if (!list.length && !gone.length) return null;
                   return (
                     <div key={m} className={'grp' + (focus === m ? ' sel' : '')}>
-                      <h3>{m}<small>{list.length} · {fmtV(list.reduce((a, r) => a + r.v, 0))}
+                      <h3>{m}<small>{list.length} · {list.filter((r) => hasNum(r.v)).length} with volume
                         {canHide && <button type="button" className="ico" title={`Hide the ${m} branch`} aria-label={`Hide the ${m} branch`} onClick={() => hide('mod', modKey(group, m))}>×</button>}</small></h3>
                       <div className="cardHead"><span>Keyword</span><span>Searches</span><span>CPC</span></div>
                       {list.map((r) => (
@@ -238,8 +242,8 @@ export default function ResultsView(p: {
                           <span className="rq">{r.isNew && <span className="newTag">NEW</span>}<a href={searchUrl(q.source, r.q)} target="_blank" rel="noopener noreferrer">{r.q}</a>
                             {p.onWrite && <button type="button" className="ico" title="Write about it" aria-label={`Write about ${r.q}`} onClick={() => p.onWrite!(r.q, related(m))}>✎</button>}
                             {canHide && <button type="button" className="ico" title="Hide" aria-label={`Hide ${r.q}`} onClick={() => hide('query', r.q)}>×</button>}</span>
-                          <span className="vol" style={{ background: `color-mix(in srgb, var(--saf) ${Math.round(heat(r.v) * 45)}%, transparent)` }}>{r.v ? fmtV(r.v) : '–'}</span>
-                          <span className="vol">{r.cpc ? fmtR(r.cpc) : '–'}</span>
+                          <span className="vol" style={{ background: `color-mix(in srgb, var(--saf) ${Math.round(heat(r.v) * 45)}%, transparent)` }}>{fmtV(r.v)}</span>
+                          <span className="vol">{fmtR(r.cpc)}</span>
                         </div>
                       ))}
                       {gone.map((g) => <div className="row r3 gone" key={'g' + g}><span className="rq"><span className="goneTag">GONE</span>{g}</span><span className="vol">–</span><span className="vol">–</span></div>)}
@@ -253,11 +257,11 @@ export default function ResultsView(p: {
 
       <Dialog open={srcOpen} onClose={() => setSrcOpen(false)} title="Where does this data come from?">
         {dataType === 'live' ? (
-          <p>Khojbin sends your topic, combined with question words, prepositions, comparisons, letters and numbers, to {q.source} autocomplete for {q.region}, then looks up each suggestion’s monthly searches, cost per click and competition in Google Ads keyword data (through DataForSEO){p.fetchedAt ? `, on ${fmtDate(p.fetchedAt)}` : ''}. Numbers are Google’s monthly averages, rounded.</p>
+          <p>Khojbin sends your topic, combined with question words, prepositions, comparisons, letters and numbers, to {q.source} autocomplete for {q.region}, then looks up each suggestion’s monthly searches, cost per click and competition in Google Ads keyword data (through DataForSEO){p.fetchedAt ? `, on ${fmtDate(p.fetchedAt)}` : ''}. Volumes are Google Ads monthly-average estimates, rounded, for the location Google Ads applied. A “–” means no estimate was returned, which is not the same as zero. Volumes of different suggestions overlap, so they should not be added together.</p>
         ) : dataType === 'ai' ? (
           <p>These searches and numbers are <b>estimates written by an AI model</b> that was asked how people in {q.region} search {q.source === 'AI assistants' ? 'AI assistants' : q.source} about “{q.keyword}”. Use them to explore ideas and direction; check volumes in a keyword tool before you cite them.</p>
         ) : (
-          <p>This is <b>example data</b> built from templates so you can see how Khojbin works. The numbers are made up. Run a search on a site with data keys set up to see real questions.</p>
+          <p>This project was saved by an older version of Khojbin with <b>example data</b> built from templates. Those searches and numbers are not real. Run the search again to collect real data.</p>
         )}
         <p className="note">When the same search was collected before, Khojbin compares the two and marks what is new (NEW) and what dropped out (GONE).</p>
       </Dialog>

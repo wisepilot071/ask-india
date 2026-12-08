@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   }
   const lim = limitsFor(viewer.plan).alerts;
   const { count } = await sb.from('alerts').select('id', { count: 'exact', head: true });
-  if ((count || 0) >= lim) return json({ error: `Your plan tracks ${lim} topic${lim === 1 ? '' : 's'}. Remove one or upgrade.`, upgrade: true }, 403);
+  if ((count || 0) >= lim) return json({ error: `You can track up to ${lim} topic${lim === 1 ? '' : 's'}. Remove one to add another.` }, 403);
   const baseline = await baselineFor({ keyword, region, lang, source });
   const { data, error } = await admin.from('alerts').insert({ user_id: viewer.id, keyword, region, lang, source, baseline }).select('id').single();
   if (error) {
