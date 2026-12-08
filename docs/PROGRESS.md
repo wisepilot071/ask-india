@@ -10,7 +10,7 @@ Last updated: 8 Dec 2026.
 | Item | Status | Evidence / next action |
 | --- | --- | --- |
 | GitHub rename `wisepilot071/khojbin` → `wisepilot071/ask-india` | passed | Same repo id `R_kgDOWLGxew`, private, default `main`; both branches at 8715d31 after the rename; local `origin` updated. |
-| Vercel project rename to `ask-india`, keep `khojbin.vercel.app` | in progress | Owner chose: rename and keep the old address as an alias. |
+| Vercel project rename to `ask-india`, keep `khojbin.vercel.app` | passed (rename); new address blocked | Project renamed to `ask-india` (same id). `khojbin.vercel.app` is still attached and serves production (200, checked 8 Dec 2026). `ask-india.vercel.app` belongs to another Vercel account (409 owned-on-other-team), so it cannot be added; the owner needs to pick another address or a custom domain. |
 | Database | passed (setup) | Supabase project `live-show-radar` (owner's choice). Ask India uses the `public` schema and Supabase Auth; that app keeps its own `radar` schema. Migrations 001–004 applied. |
 | Row level security for research projects | passed | SQL test in a rolled-back transaction: owner reads/writes; outsider sees 0 rows, cannot update, add notes, or add themselves; viewer reads but cannot write. Supabase security advisor: trigger functions locked (004). |
 | Env vars | passed | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Production + Preview), `GEMINI_API_KEY` (Production + Preview). |
@@ -45,7 +45,7 @@ Last updated: 8 Dec 2026.
 ## Not started yet (next, in order)
 
 1. Signed-in journey e2e ("Do electronic toys improve preschool learning?" → source → evidence → reload → export; second account denied) once test accounts exist.
-2. Vercel project rename + preview verification on the pushed SHA.
+2. Choose a replacement for `ask-india.vercel.app` (taken by another account).
 3. Phase 2: Top Ideas by source overlap, Numbers modifier, filter state in the URL, XLSX export, dated snapshot comparison, tracked topics.
 4. Phase 3: OpenAlex search plan + research log, dedupe across providers, permitted PDF ingestion, Unpaywall, Retraction Watch check, CSL citation engine (APA 7 / MLA 9 / Chicago / IEEE), evidence matrix.
 5. Phase 3: grounded AI ("Ask my sources") with passage IDs and verification; Promptfoo eval set (40+ cases).
