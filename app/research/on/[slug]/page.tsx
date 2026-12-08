@@ -12,7 +12,7 @@ export function generateStaticParams() { return allBrands().map((b) => ({ slug: 
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const b = findBrand((await params).slug);
-  return b ? { title: `${b.keyword}: questions people in India ask — AskIndia`, description: `Free customer and market research: what people in India search about ${b.keyword}.` } : {};
+  return b ? { title: `${b.keyword}: questions people in India ask — Ask India`, description: `Free customer and market research: what people in India search about ${b.keyword}.` } : {};
 }
 
 export default async function BrandPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -30,7 +30,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
           <p className="crumbs"><Link href="/research">Research</Link>{cols.map((c) => <span key={c.slug}> · <Link href={`/research/collections/${c.slug}`}>{c.title}</Link></span>)}</p>
           {!hit && (
             <div className="card warnCard">
-              <b>This brand hasn’t been researched yet.</b> AskIndia has no collected searches about {b.keyword}, and does not show invented ones.
+              <b>This brand hasn’t been researched yet.</b> Ask India has no collected searches about {b.keyword}, and does not show invented ones.
               {' '}<Link className="btn pri" href={`/?q=${encodeURIComponent(keyword)}`}>Run a live search for {b.keyword}</Link>
             </div>
           )}

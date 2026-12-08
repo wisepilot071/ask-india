@@ -9,7 +9,7 @@ export const maxDuration = 90;
 
 /** POST /api/report/ai-response {prompt, region} — asks the AI model the prompt and checks the answer for brands and tone. */
 export async function POST(req: Request) {
-  if (!hasAI()) return json({ error: 'No AI model is connected to AskIndia yet.' }, 501);
+  if (!hasAI()) return json({ error: 'No AI model is connected to Ask India yet.' }, 501);
   let b: Record<string, unknown>;
   try { b = await req.json(); } catch { return json({ error: 'Send JSON.' }, 400); }
   const prompt = cleanText(b.prompt, 400).replace(/\s+/g, ' ').trim();

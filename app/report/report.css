@@ -1,4 +1,4 @@
-/* AskIndia home search and unified report. Clean and simple: paper background, white-ish cards, one green action colour. */
+/* Ask India home search and unified report. Clean and simple: paper background, white-ish cards, one green action colour. */
 
 .eyebrow{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--clay);margin:0 0 6px}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px}
@@ -130,3 +130,30 @@
 .cdBar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .cdOut .md{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--bg)}
 @media(max-width:560px){.cdForm{grid-template-columns:minmax(0,1fr)}}
+/* home: choose what to do */
+.homeMode{border:0;padding:0;margin:0 0 10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.homeMode label{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;cursor:pointer;text-align:left}
+.homeMode label.on{border-color:var(--clay);box-shadow:inset 0 0 0 1px var(--clay)}
+.homeMode input{grid-row:span 2;accent-color:var(--clay)}
+.homeMode b{font-size:16px}
+.homeMode small{color:var(--mut);font-size:13px}
+@media (max-width:560px){.homeMode{grid-template-columns:1fr}}
+/* wikipedia article views */
+.wiki{display:grid;gap:10px;margin-top:20px}
+.wikiHead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.wikiHead label{display:flex;gap:8px;align-items:center}
+.wikiPick{border:0;padding:0;margin:0;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.wikiPick legend{font-weight:600;font-size:14px;margin-bottom:6px}
+.wikiPick label{display:grid;grid-template-columns:auto 1fr;column-gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;cursor:pointer}
+.wikiPick label.on{border-color:var(--clay)}
+.wikiPick input{grid-row:span 2;accent-color:var(--clay)}
+.wikiPick small{color:var(--mut);font-size:13px}
+.wikiChart{width:100%;height:160px;background:var(--bg);border-radius:10px}
+.wikiChart .axis{stroke:var(--line);stroke-width:1}
+.wikiChart .line{fill:none;stroke:#304B83;stroke-width:2;vector-effect:non-scaling-stroke}
+.wikiAxis{display:flex;justify-content:space-between;margin:2px 0 0}
+.wikiStat{margin:0}
+.wikiBtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.wikiTable{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;margin-top:6px}
+.wikiTable th,.wikiTable td{padding:3px 12px;border-bottom:1px solid var(--line);text-align:left}
+.wikiTable td+td{text-align:right}

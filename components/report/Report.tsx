@@ -10,12 +10,14 @@ import {
 } from '@/lib/report/types';
 import { FamilyIcon, SourceIcon } from './SourceIcon';
 import ContentDialog from './ContentDialog';
+import SaveToProject from '../SaveToProject';
+import WikiCard from './WikiCard';
 
 type Tab = 'all' | Family;
 type Load = Section | 'loading';
 
 const TABS: Tab[] = ['all', 'ai', 'search', 'social', 'shopping'];
-/** Sources shown in each family, including ones AskIndia cannot read yet. */
+/** Sources shown in each family, including ones Ask India cannot read yet. */
 const FAMILY_SOURCES: Record<Family, SourceId[]> = {
   ai: ['gemini', 'chatgpt'],
   search: ['google', 'bing', 'duckduckgo'],
@@ -23,13 +25,12 @@ const FAMILY_SOURCES: Record<Family, SourceId[]> = {
   shopping: ['google_shopping', 'amazon'],
 };
 const SOURCE_SECTION: Partial<Record<SourceId, SectionKind>> = {
-  google: 'google', bing: 'bing', duckduckgo: 'ddg', youtube: 'youtube', google_shopping: 'shop', gemini: 'ai',
+  google: 'google', bing: 'bing', duckduckgo: 'ddg', youtube: 'youtube', google_shopping: 'shop', amazon: 'amazon', gemini: 'ai',
 };
-const SECTION_NAME: Record<SectionKind, string> = { google: 'Google', youtube: 'YouTube', shop: 'Google Shopping', bing: 'Bing', ddg: 'DuckDuckGo', ai: 'AI prompts' };
+const SECTION_NAME: Record<SectionKind, string> = { google: 'Google', youtube: 'YouTube', shop: 'Google Shopping', bing: 'Bing', ddg: 'DuckDuckGo', amazon: 'Amazon India', ai: 'AI prompts' };
 const NOT_CONNECTED: Partial<Record<SourceId, string>> = {
   tiktok: 'TikTok search suggestions are not available yet.',
   instagram: 'Instagram search suggestions are not available yet.',
-  amazon: 'Amazon suggestions are not available yet.',
   chatgpt: 'ChatGPT answers are not connected yet.',
 };
 const INTENTS: Intent4[] = ['informational', 'commercial', 'navigational', 'transactional'];
@@ -104,7 +105,7 @@ function AiRow({ p, region, onWrite }: { p: AiPrompt; region: string; onWrite: (
   );
 }
 
-function IdeaRow({ r, onWrite }: { r: KeywordIdea; onWrite: (q: string) => void }) {
+function IdeaRow({ r, onWrite, origin }: { r: KeywordIdea; onWrite: (q: string) => void; origin: Record<string, unknown> }) {
   return (
     <li className="row">
       <div className="rMain">
@@ -117,6 +118,7 @@ function IdeaRow({ r, onWrite }: { r: KeywordIdea; onWrite: (q: string) => void 
         <div className="rAct">
           <button type="button" className="btn sm" onClick={() => onWrite(r.text)}>Generate content</button>
           <a className="ico" title="Find published evidence" aria-label={`Find published evidence for ${r.text}`} href={`/sources?q=${encodeURIComponent(r.text)}`}>📚</a>
+          <SaveToProject compact label="Save" payload={{ type: 'question', text: r.text, origin }} newTitle={r.text} />
           <CopyBtn text={r.text} label={`Copy ${r.text}`} />
         </div>
       </div>
@@ -158,6 +160,11 @@ export default function Report({ query }: { query: ReportQuery }) {
   const prompts = useMemo(() => (secs.ai !== 'loading' ? secs.ai.prompts : []), [secs.ai]);
   const okSections = done.filter((s) => s.status === 'ok' || s.status === 'empty');
   const latest = okSections.map((s) => s.fetchedAt).sort().pop();
+  const originFor = (r: KeywordIdea) => {
+    const sec = secs[SOURCE_SECTION[r.source] ?? 'google'];
+    const ok = typeof sec === 'object' ? sec : null;
+    return { kind: 'suggestion', seed: query.q, sources: [r.source], retrievedAt: ok?.fetchedAt ?? null, locale: ok?.locationApplied ?? null };
+  };
 
   const countFor = (id: SourceId) => (id === 'gemini' ? prompts.length : ideas.filter((i) => i.source === id).length);
   const famCount = (f: Family) => FAMILY_SOURCES[f].reduce((n, id) => n + countFor(id), 0);
@@ -288,7 +295,7 @@ export default function Report({ query }: { query: ReportQuery }) {
       {allOff && (
         <div className="emptyCard">
           <h2>No live data for this search right now</h2>
-          <p>AskIndia only shows real search suggestions, so nothing is filled in. {done.find((s) => s.message)?.message}</p>
+          <p>Ask India only shows real search suggestions, so nothing is filled in. {done.find((s) => s.message)?.message}</p>
           <a className="btn" href={`/sources?q=${encodeURIComponent(query.q)}`}>Search published sources instead</a>
         </div>
       )}
@@ -331,7 +338,7 @@ export default function Report({ query }: { query: ReportQuery }) {
           </div>
           <div className="rowHead" aria-hidden="true"><span>Source</span><span>Suggestion</span><span>Intent</span><span /></div>
           <ul className="rows">
-            {visibleIdeas.slice(0, 400).map((r) => <IdeaRow key={r.id} r={r} onWrite={setWriteQ} />)}
+            {visibleIdeas.slice(0, 400).map((r) => <IdeaRow key={r.id} r={r} onWrite={setWriteQ} origin={originFor(r)} />)}
           </ul>
           {!visibleIdeas.length && !loading.length && (ideas.length
             ? <p className="note pad">Nothing matches these filters.</p>
@@ -339,6 +346,8 @@ export default function Report({ query }: { query: ReportQuery }) {
           {visibleIdeas.length > 400 && <p className="note pad">Showing the first 400. Export CSV for all {visibleIdeas.length}.</p>}
         </section>
       )}
+
+      <WikiCard topic={query.q} lang={query.lang} />
 
       <section className="prov" aria-labelledby="provH">
         <h2 id="provH">Where this data comes from</h2>
@@ -351,9 +360,9 @@ export default function Report({ query }: { query: ReportQuery }) {
                 : <> — {s.status === 'not_connected' ? 'not connected' : 'not available'}{s.message ? `: ${s.message}` : ''} {s.status !== 'not_connected' && <button type="button" className="linkish" onClick={() => load(s.kind)}>Try again</button>}</>}
             </li>
           ))}
-          <li><b>TikTok, Instagram, Amazon, ChatGPT</b> — not available yet.</li>
+          <li><b>TikTok, Instagram, ChatGPT</b> — not available yet.</li>
         </ul>
-        <p className="note">Suggestions are what each search box offers as people type; they show what is commonly searched, not how often. Intent labels are guessed from wording. AskIndia shows no search volumes, so nothing here is an estimate.</p>
+        <p className="note">Suggestions are what each search box offers as people type; they show what is commonly searched, not how often. Intent labels are guessed from wording. Ask India shows no search volumes, so nothing here is an estimate.</p>
       </section>
 
       <ContentDialog question={writeQ} related={related} onClose={() => setWriteQ(null)} />

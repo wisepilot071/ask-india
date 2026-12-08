@@ -26,7 +26,7 @@ export type SearchResponse = {
 export type Hidden = { mods: string[]; queries: string[] };
 
 // ---------- Accounts and fair-use limits ----------
-// AskIndia is free. 'anon' is a signed-out visitor; every signed-in account gets the same limits.
+// Ask India is free. 'anon' is a signed-out visitor; every signed-in account gets the same limits.
 // Older rows may still carry 'starter' | 'growth' | 'business'; they are treated as an ordinary account.
 export type Plan = 'anon' | 'free' | 'starter' | 'growth' | 'business';
 export type Limits = {

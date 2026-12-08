@@ -183,7 +183,7 @@ export default function Explorer() {
     } catch { setInsErr('Network problem. Try again.'); }
     finally { setInsBusy(false); }
   };
-  const brief = () => insights ? `AskIndia brief: ${q.keyword} (${q.region}, ${q.source})\n\n${insights.summary}\n\nPain points:\n- ${insights.painPoints.join('\n- ')}\n\nWho is searching:\n- ${insights.audiences.join('\n- ')}\n\nContent ideas:\n- ${insights.contentIdeas.join('\n- ')}\n\nBusiness ideas:\n- ${insights.businessIdeas.join('\n- ')}\n\nSeasonality: ${insights.seasonality}\nMarket size: ${insights.marketSize}\nNote: ${insights.cautions}` : '';
+  const brief = () => insights ? `Ask India brief: ${q.keyword} (${q.region}, ${q.source})\n\n${insights.summary}\n\nPain points:\n- ${insights.painPoints.join('\n- ')}\n\nWho is searching:\n- ${insights.audiences.join('\n- ')}\n\nContent ideas:\n- ${insights.contentIdeas.join('\n- ')}\n\nBusiness ideas:\n- ${insights.businessIdeas.join('\n- ')}\n\nSeasonality: ${insights.seasonality}\nMarket size: ${insights.marketSize}\nNote: ${insights.cautions}` : '';
   const copy = async (t: string) => { try { await navigator.clipboard.writeText(t); flash('Copied'); } catch { flash('Copy was blocked by the browser'); } };
 
   const insightsSlot = !insights ? (
@@ -280,7 +280,7 @@ export default function Explorer() {
             <div className="card warnCard" role="status">
               <h2 className="ph2" style={{ marginTop: 0 }}>No search questions for “{unavailable.keyword}” yet</h2>
               <p>{unavailable.message}</p>
-              <p>AskIndia does not show made-up searches in their place.</p>
+              <p>Ask India does not show made-up searches in their place.</p>
               <p><Link className="btn pri" href={`/sources?q=${encodeURIComponent(unavailable.keyword)}`}>Find published sources on “{unavailable.keyword}”</Link></p>
             </div>
           ) : !data ? <div className="empty">Search a topic to see what India asks, or <Link href="/sources">find published sources</Link>.</div> : (
@@ -293,7 +293,7 @@ export default function Explorer() {
 
       <section className="band how" id="how">
         <div className="wrap">
-          <h2>How AskIndia finds the questions</h2>
+          <h2>How Ask India finds the questions</h2>
           <div className="steps">
             <div><b>Expand</b>Your topic is combined with question words (what, why, kya, kaise), prepositions, comparisons, every letter a–z and every digit 0–9.</div>
             <div><b>Collect</b>Each phrase goes to Google, YouTube or Google Shopping autocomplete for your region and language, so you see what people actually type.</div>

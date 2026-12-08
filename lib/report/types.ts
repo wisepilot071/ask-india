@@ -1,4 +1,4 @@
-// The unified AskIndia report: one keyword, many sources. Shared by server and browser.
+// The unified Ask India report: one keyword, many sources. Shared by server and browser.
 // Every row carries the source it came from; every section says when and how it was collected.
 
 export type SourceId =
@@ -62,8 +62,8 @@ export type SectionStatus = 'ok' | 'empty' | 'not_connected' | 'unavailable' | '
  * Sections load one by one so a slow or failing source never blocks the others.
  * google, youtube, shop, bing, ddg: free autocomplete suggestions; ai: example prompts from the AI model.
  */
-export type SectionKind = 'google' | 'youtube' | 'shop' | 'bing' | 'ddg' | 'ai';
-export const SECTION_KINDS: SectionKind[] = ['google', 'ai', 'youtube', 'shop', 'bing', 'ddg'];
+export type SectionKind = 'google' | 'youtube' | 'shop' | 'bing' | 'ddg' | 'amazon' | 'ai';
+export const SECTION_KINDS: SectionKind[] = ['google', 'ai', 'youtube', 'shop', 'bing', 'ddg', 'amazon'];
 
 export type Section = {
   kind: SectionKind;

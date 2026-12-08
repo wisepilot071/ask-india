@@ -10,7 +10,7 @@ export const maxDuration = 90;
 
 
 export async function POST(req: Request) {
-  if (!hasAI()) return json({ error: 'No AI writer is connected to AskIndia yet.' }, 501);
+  if (!hasAI()) return json({ error: 'No AI writer is connected to Ask India yet.' }, 501);
   const viewer = await getViewer();
   // Free for everyone: signed-in drafts count toward the monthly fair-use limit; everyone is also held to a short burst limit.
   if (!allowBurst(req, 'draft', 8, 10 * 60_000)) return json({ error: 'Too many drafts in a few minutes. Wait a little and try again.' }, 429);

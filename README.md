@@ -1,6 +1,6 @@
-# AskIndia — what India searches
+# Ask India — what India searches
 
-India-first search listening and keyword research tool. Type a topic, or paste a website, and AskIndia maps what people in India ask about it, using the free suggestion services of Google, YouTube, Google Shopping, Bing and DuckDuckGo, plus AI prompts from Gemini. The groups are:
+India-first search listening and keyword research tool. Type a topic, or paste a website, and Ask India maps what people in India ask about it, using the free suggestion services of Google, YouTube, Google Shopping, Bing and DuckDuckGo, plus AI prompts from Gemini. The groups are:
 
 - **Questions**, including kya, kaise, kaun sa and kitna
 - **Prepositions**
@@ -31,7 +31,7 @@ India-first search listening and keyword research tool. Type a topic, or paste a
   - use cases: `/for/[slug]`
   - help and FAQ, privacy, terms
 
-Every row says where it came from (which search box, or which AI model). AskIndia shows no search volumes or cost per click: the free sources don't provide them, and none are guessed. AskIndia never shows invented data for a real search.
+Every row says where it came from (which search box, or which AI model). Ask India shows no search volumes or cost per click: the free sources don't provide them, and none are guessed. Ask India never shows invented data for a real search.
 
 - **Published sources** (`/sources`): search papers, reports and datasets in OpenAlex; look up a DOI through Crossref. Shows access level (open copy listed / abstract only / details only), retraction and correction notices, and which provider supplied each field. Export selected works as BibTeX, RIS or CSV. Needs no key.
 - **Free.** No plans, payments or upgrades. Fair-use limits are listed at `/help#limits`.

@@ -128,3 +128,13 @@ td a{color:inherit}
 .plist .card{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px}
 .plist .card div{flex:1 1 220px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ind);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:10}
+
+/* save to project */
+.s2p{position:relative;display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.s2pMenu{position:absolute;z-index:30;top:calc(100% + 6px);left:0;min-width:260px;max-width:min(360px,86vw);padding:8px!important;box-shadow:0 12px 32px #0003}
+.s2pMenu ul{list-style:none;margin:0;padding:0;display:grid;max-height:280px;overflow:auto}
+.s2pMenu button{width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:9px 10px;min-height:40px;color:var(--ink);font-size:14px}
+.s2pMenu button:hover,.s2pMenu button:focus-visible{background:var(--bg)}
+.s2pMenu .new{color:var(--pea);font-weight:600}
+.s2pMsg{font-size:13px}
+.lnk{background:none;border:0;color:var(--pea);text-decoration:underline;padding:4px 2px;min-height:32px;font-size:14px}

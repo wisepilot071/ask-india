@@ -1,8 +1,8 @@
 // Published-source records shared by the server and the browser.
 
 /**
- * What AskIndia knows about access to the full text. It does not claim more than the provider reported:
- * - open_copy_listed: the provider lists an open-access copy (not fetched or checked by AskIndia yet)
+ * What Ask India knows about access to the full text. It does not claim more than the provider reported:
+ * - open_copy_listed: the provider lists an open-access copy (not fetched or checked by Ask India yet)
  * - abstract_only: no open copy is listed, but the provider returned an abstract
  * - metadata_only: only bibliographic details are available
  */
@@ -14,7 +14,7 @@ export type SourceProvider = 'openalex' | 'crossref';
 export type SourceUpdate = { type: string; doi: string | null; date: string | null; source: string | null };
 
 export type SourceRecord = {
-  /** Stable AskIndia id: `doi:<doi>` when a DOI exists, else `<provider>:<id>`. */
+  /** Stable Ask India id: `doi:<doi>` when a DOI exists, else `<provider>:<id>`. */
   id: string;
   provider: SourceProvider;
   providerId: string;

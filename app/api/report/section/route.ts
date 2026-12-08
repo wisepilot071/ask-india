@@ -7,7 +7,7 @@ import { SECTION_KINDS, type SectionKind } from '@/lib/report/types';
 export const runtime = 'nodejs';
 export const maxDuration = 90;
 
-/** GET /api/report/section?kind=google&q=&region=&lang= — one source of the AskIndia report. */
+/** GET /api/report/section?kind=google&q=&region=&lang= — one source of the Ask India report. */
 export async function GET(req: Request) {
   const u = new URL(req.url);
   const kind = u.searchParams.get('kind') as SectionKind;

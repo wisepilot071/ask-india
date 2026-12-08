@@ -34,7 +34,7 @@ export default function Alerts() {
     <main className="band">
       <div className="page">
         <h1>Listening alerts</h1>
-        <p className="note">AskIndia checks each topic once a week and {meta.email ? <>emails {meta.to || 'you'} the new questions</> : 'lists the new questions here (email is not switched on for this site yet)'}. <Link href="/features/alerts">How alerts work</Link></p>
+        <p className="note">Ask India checks each topic once a week and {meta.email ? <>emails {meta.to || 'you'} the new questions</> : 'lists the new questions here (email is not switched on for this site yet)'}. <Link href="/features/alerts">How alerts work</Link></p>
         {signIn ? <div className="card"><p>Sign in to track topics.</p><Link className="btn pri" href="/login?next=/alerts">Sign in</Link></div> : (
           <>
             <form className="card form grid4" onSubmit={add}>

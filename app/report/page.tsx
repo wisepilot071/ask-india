@@ -8,7 +8,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const q = parseReportQuery(await searchParams);
-  return { title: q ? `${q.q} — what India asks | AskIndia` : 'AskIndia report', robots: { index: false } };
+  return { title: q ? `${q.q} — what India asks | Ask India` : 'Ask India report', robots: { index: false } };
 }
 
 export default async function ReportPage({ searchParams }: Props) {

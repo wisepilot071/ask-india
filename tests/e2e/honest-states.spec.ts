@@ -8,7 +8,10 @@ const seriousViolations = async (page: import('@playwright/test').Page) => {
 
 test('home starts empty: one search box, no invented example report', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('See what India asks about any topic');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('What are you researching?');
+  await expect(page.getByRole('radio', { name: /Explore a topic/ })).toBeChecked();
+  await expect(page.getByRole('radio', { name: /Find academic sources/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Analyse a website' }).first()).toBeVisible();
   await expect(page.getByRole('search')).toBeVisible();
   // The old build showed "laptop for students" example data with volumes on first load.
   await expect(page.getByText('laptop for students')).toHaveCount(0);
@@ -18,12 +21,12 @@ test('home starts empty: one search box, no invented example report', async ({ p
 test('a report with no providers says so per source and shows no made-up numbers', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Topic or keyword').fill('toys');
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.getByRole('button', { name: 'Explore', exact: true }).click();
   await expect(page).toHaveURL(/\/report\?q=toys/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('toys');
   await expect(page.getByRole('heading', { name: 'No live data for this search right now' })).toBeVisible();
   // Counts are zero and nothing claims to be fresh.
-  await expect(page.locator('.kpis4 .kv')).toHaveText(['0', '0', '0 of 6', '–']);
+  await expect(page.locator('.kpis4 .kv')).toHaveText(['0', '0', '0 of 7', '–']);
   for (const name of ['All', 'AI Models', 'Search Engines', 'Social Media', 'Shopping']) {
     await expect(page.getByRole('tab', { name: new RegExp('^' + name) })).toContainText('0');
   }
@@ -32,13 +35,46 @@ test('a report with no providers says so per source and shows no made-up numbers
   await expect(page.getByRole('link', { name: 'Search published sources instead' })).toHaveAttribute('href', '/sources?q=toys');
 });
 
+test('home: academic sources choice goes to source search, and a DOI goes to DOI lookup', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('radio', { name: /Find academic sources/ }).check();
+  await page.getByLabel('Research question, keywords or DOI').fill('Do electronic toys improve preschool learning?');
+  await page.getByRole('button', { name: 'Find sources' }).click();
+  await expect(page).toHaveURL(/\/sources\?q=Do%20electronic%20toys/);
+  await page.goto('/');
+  await page.getByRole('radio', { name: /Find academic sources/ }).check();
+  await page.getByLabel('Research question, keywords or DOI').fill('https://doi.org/10.1001/jamapediatrics.2015.3753');
+  await page.getByRole('button', { name: 'Find sources' }).click();
+  await expect(page).toHaveURL(/\/sources\?doi=10\.1001/);
+});
+
+test('workspace asks signed-out visitors to sign in and its API refuses them', async ({ page, request }) => {
+  await page.goto('/workspace');
+  await expect(page.getByRole('heading', { name: 'Sign in to keep your research' })).toBeVisible();
+  expect(await seriousViolations(page)).toEqual([]);
+  expect((await request.get('/api/workspace')).status()).toBe(401);
+  expect((await request.post('/api/workspace', { data: { title: 'x' } })).status()).toBe(401);
+  expect((await request.get('/api/workspace/00000000-0000-4000-8000-000000000001')).status()).toBe(401);
+  expect((await request.post('/api/workspace/00000000-0000-4000-8000-000000000001/items', { data: { type: 'note', body: 'x' } })).status()).toBe(401);
+  expect((await request.get('/api/workspace/not-a-uuid')).status()).toBe(404);
+});
+
+test('login offers password, email link and Google', async ({ page }) => {
+  await page.goto('/login?next=/workspace');
+  await expect(page.getByLabel('Email')).toBeVisible();
+  await expect(page.getByLabel('Password')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Email me a sign-in link instead' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+  expect(await seriousViolations(page)).toEqual([]);
+});
+
 test('old topic links open the report', async ({ page }) => {
   await page.goto('/?q=toys&region=Pune');
   await expect(page).toHaveURL(/\/report\?q=toys&region=Pune/);
 });
 
 test('report section API reports not connected instead of inventing rows', async ({ request }) => {
-  for (const kind of ['google', 'youtube', 'shop', 'bing', 'ddg', 'ai']) {
+  for (const kind of ['google', 'youtube', 'shop', 'bing', 'ddg', 'amazon', 'ai']) {
     const r = await request.get(`/api/report/section?kind=${kind}&q=toys`);
     expect(r.ok()).toBeTruthy();
     const j = await r.json();
@@ -61,7 +97,7 @@ test('no commercial UI: pricing redirects to fair-use limits, no upgrade links',
   const res = await page.goto('/pricing');
   expect(new URL(page.url()).pathname).toBe('/help');
   expect(res?.ok()).toBeTruthy();
-  await expect(page.locator('#limits')).toContainText('AskIndia is free');
+  await expect(page.locator('#limits')).toContainText('Ask India is free');
   for (const path of ['/', '/features', '/features/alerts', '/for/students', '/terms', '/help']) {
     await page.goto(path);
     await expect(page.getByRole('link', { name: /pricing|see plans|upgrade/i })).toHaveCount(0);

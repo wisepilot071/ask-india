@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ACCESS_LABEL, PROVIDER_LABEL, SOURCE_TYPES, type SourceRecord, type SourceSearchResponse } from '@/lib/sources/types';
+import SaveToProject from './SaveToProject';
 import { doiUrl, normalizeDoi, toBibTeX, toRIS, toSourcesCsv } from '@/lib/sources/format';
 
 type Filters = { q: string; from: string; to: string; oa: boolean; type: string };
@@ -117,7 +118,7 @@ export default function SourcesExplorer() {
       <section className="band slim">
         <div className="wrap">
           <h1 className="ph">Find published sources</h1>
-          <p className="note srcLede">Search papers, reports, books and datasets in <a href="https://openalex.org" target="_blank" rel="noopener noreferrer">OpenAlex</a>, an open index of scholarly works, or look up a DOI through <a href="https://www.crossref.org" target="_blank" rel="noopener noreferrer">Crossref</a>. AskIndia shows what the index reports about access and retractions; it does not read paywalled text or vouch for a source’s quality.</p>
+          <p className="note srcLede">Search papers, reports, books and datasets in <a href="https://openalex.org" target="_blank" rel="noopener noreferrer">OpenAlex</a>, an open index of scholarly works, or look up a DOI through <a href="https://www.crossref.org" target="_blank" rel="noopener noreferrer">Crossref</a>. Ask India shows what the index reports about access and retractions; it does not read paywalled text or vouch for a source’s quality.</p>
 
           <form className="srcForm" role="search" onSubmit={(e) => { e.preventDefault(); search(f, 1); }}>
             <div className="qrow light">
@@ -223,6 +224,7 @@ function SourceCard({ r, checked, onToggle }: { r: SourceRecord; checked: boolea
       <p className="srcLinks">
         {r.openUrl && <a className="btn" href={r.openUrl} target="_blank" rel="noopener noreferrer">Open copy (as listed)</a>}
         {r.doi && <a className="btn" href={doiUrl(r.doi)} target="_blank" rel="noopener noreferrer">DOI: {r.doi}</a>}
+        <SaveToProject payload={{ type: 'source', sourceKey: r.id }} newTitle={r.title} />
       </p>
       <p className="note srcProv">
         Record from {PROVIDER_LABEL[r.provider]} {r.providerId !== r.doi ? r.providerId : ''}{r.origins.access && r.origins.access !== r.provider ? `, access status from ${PROVIDER_LABEL[r.origins.access]}` : ''}, retrieved {fmtDateTime(r.fetchedAt)}.

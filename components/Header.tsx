@@ -42,12 +42,13 @@ export default function Header() {
   };
   return (
     <header className="top">
-      <Link href="/" className="logo"><Logo />AskIndia <small>what India searches</small></Link>
+      <Link href="/" className="logo"><Logo />Ask India <small>what India searches</small></Link>
       <nav className="nav" aria-label="Main">
         <Menu label="Research">
           <Link href="/">Search a topic</Link>
           <Link href="/?mode=site">Analyse a website</Link>
-          <Link href="/sources">Find published sources</Link>
+          <Link href="/sources">Find academic sources</Link>
+          <Link href="/workspace">Research projects</Link>
           <Link href="/research">Free research index</Link>
           <Link href="/#how">How it works</Link>
           <Link href="/help">Help and FAQ</Link>
@@ -65,7 +66,8 @@ export default function Header() {
         {me?.viewer.signedIn ? (
           <Menu label="Account">
             <span className="menuNote">{me.viewer.email}</span>
-            <Link href="/projects">Projects and folders</Link>
+            <Link href="/workspace">Research projects</Link>
+            <Link href="/projects">Saved topic reports</Link>
             <Link href="/history">Search history</Link>
             <Link href="/alerts">Listening alerts</Link>
             <Link href="/studio">Content Studio drafts</Link>

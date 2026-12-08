@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { FAQ } from '@/lib/content';
 import { limitsFor } from '@/lib/server-utils';
 
-export const metadata: Metadata = { title: 'Help and FAQ — AskIndia', description: 'Answers about AskIndia data sources, fair-use limits, published sources, alerts, teams and Content Studio.' };
+export const metadata: Metadata = { title: 'Help and FAQ — Ask India', description: 'Answers about Ask India data sources, fair-use limits, published sources, alerts, teams and Content Studio.' };
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +32,7 @@ export default function Help() {
         </div>
         <div className="card" id="limits" style={{ marginTop: 18 }}>
           <h2>Fair-use limits</h2>
-          <p>AskIndia is free: there are no plans, upgrades or payments. These limits protect shared capacity and the paid search-data and AI services behind some features. Opening a cached search, a saved project or a published-source search does not use a search.</p>
+          <p>Ask India is free: there are no plans, upgrades or payments. These limits protect shared capacity and the paid search-data and AI services behind some features. Opening a cached search, a saved project or a published-source search does not use a search.</p>
           <table className="limitsTable">
             <thead><tr><th>Limit</th><th className="n">Signed out</th><th className="n">Free account</th></tr></thead>
             <tbody>
@@ -42,7 +42,7 @@ export default function Help() {
         </div>
         <div className="card" style={{ marginTop: 18 }}>
           <h2>Still stuck?</h2>
-          <p>{support ? <>Email <a href={`mailto:${support}`}>{support}</a> and include the search or page you were on.</> : 'Contact the person who runs this AskIndia site.'}</p>
+          <p>{support ? <>Email <a href={`mailto:${support}`}>{support}</a> and include the search or page you were on.</> : 'Contact the person who runs this Ask India site.'}</p>
           <p className="note"><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></p>
         </div>
       </div>
