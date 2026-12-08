@@ -27,7 +27,7 @@ Last updated: 8 Dec 2026.
 | No pricing, plans or example data | passed | | e2e `no commercial UI…`, `home starts empty…` |
 | Research projects: create, rename, question, method (literature review / market research / case study), delete (owner) | passed (local, signed in) | `/workspace`, `/workspace/[id]`, `app/api/workspace/**`, `lib/workspace/*` | `tests/signed-in/research-journey.spec.ts` (run with `npx playwright test -c playwright.signed-in.config.ts`), passed locally 8 Dec 2026. |
 | Save academic source to project (record refetched server-side from OpenAlex/Crossref) | passed (local, signed in) | `components/SaveToProject.tsx` on `/sources` | |
-| Save a search suggestion as a research question, with origin (seed, source, retrieval time, locale) | passed (code); signed-in run blocked | "Save" on each report row | |
+| Save a search suggestion as a research question, with origin (seed, source, retrieval time, locale) | passed (code); not yet covered by the signed-in test | "Save" on each report row | |
 | Evidence: claim + exact excerpt checked word for word against the saved abstract; quote / paraphrase / observation; supports / contradicts / qualifies / background; approve | passed (unit + local signed-in) | `app/api/workspace/[id]/items` | `tests/unit/workspace.test.ts`; journey test refuses an altered excerpt and saves an exact one. |
 | Screening: include / exclude (reason required) / defer | passed (code) | | |
 | Export: Markdown brief with method, limitations, APA-style references; BibTeX; RIS; evidence CSV | passed (unit tests) | `lib/workspace/export.ts` | References are a basic formatter, not a CSL engine (see Phase 3). |
