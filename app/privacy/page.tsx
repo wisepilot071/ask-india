@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-export const metadata: Metadata = { title: 'Privacy — AskIndia' };
+export const metadata: Metadata = { title: 'Privacy — Ask India' };
 
 export default function Privacy() {
   const support = process.env.SUPPORT_EMAIL;
@@ -8,7 +8,7 @@ export default function Privacy() {
     <main className="band">
       <div className="page prose">
         <h1>Privacy</h1>
-        <p className="note">Plain-language summary of what this AskIndia site stores. The site owner should review it before launch.</p>
+        <p className="note">Plain-language summary of what this Ask India site stores. The site owner should review it before launch.</p>
         <h2>What we store</h2>
         <ul>
           <li><b>Account:</b> your email address and whether you signed in with a college email.</li>
@@ -23,7 +23,7 @@ export default function Privacy() {
           <li>Resend sends alert and invite emails, when email is switched on.</li>
         </ul>
         <h2>Website analysis and WordPress</h2>
-        <p>When you analyse a website, AskIndia downloads that one public page to read its title and headings. When you publish to WordPress, your application password is used for that single request and is not stored.</p>
+        <p>When you analyse a website, Ask India downloads that one public page to read its title and headings. When you publish to WordPress, your application password is used for that single request and is not stored.</p>
         <h2>Your choices</h2>
         <p>Delete projects, history, alerts and drafts at any time from their pages. To delete your account, {support ? <>email <a href={`mailto:${support}`}>{support}</a></> : 'contact the site owner'}.</p>
       </div>

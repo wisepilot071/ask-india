@@ -22,6 +22,13 @@ export function parseOpenSearch(j: unknown): string[] {
 }
 
 /** DuckDuckGo answers [{ "phrase": "..." }, ...]. */
+/** Amazon's completion service: { suggestions: [{ value }] }. */
+export function parseAmazon(j: unknown): string[] {
+  const list = (j as { suggestions?: unknown })?.suggestions;
+  if (!Array.isArray(list)) return [];
+  return list.map((x) => (x && typeof x === 'object' ? (x as { value?: unknown }).value : null)).filter((v): v is string => typeof v === 'string').map(clean).filter(Boolean);
+}
+
 export function parseDuckDuckGo(j: unknown): string[] {
   const list = Array.isArray(j) ? j : [];
   return list.map((x) => (x && typeof x === 'object' ? (x as { phrase?: unknown }).phrase : null))

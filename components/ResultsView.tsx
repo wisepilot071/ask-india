@@ -112,7 +112,7 @@ export default function ResultsView(p: {
     ctx.fillText(`${GROUPS[group].label} people in ${q.region} search about “${q.keyword}”`, 12, 26);
     ctx.drawImage(img, 0, cap, w, h);
     ctx.fillStyle = '#5d5a7a'; ctx.font = '11px Inter, Arial, sans-serif';
-    ctx.fillText(`AskIndia · ${q.source} · ${q.lang} · ${dataTypeLabel(dataType)}${p.fetchedAt ? ' · ' + fmtDate(p.fetchedAt) : ''}`, 12, h + cap - 8);
+    ctx.fillText(`Ask India · ${q.source} · ${q.lang} · ${dataTypeLabel(dataType)}${p.fetchedAt ? ' · ' + fmtDate(p.fetchedAt) : ''}`, 12, h + cap - 8);
     c.toBlob((b) => (b ? save(b, `${fileBase}-${group}.png`) : flash('Could not create the image')), 'image/png');
   };
 
@@ -257,13 +257,13 @@ export default function ResultsView(p: {
 
       <Dialog open={srcOpen} onClose={() => setSrcOpen(false)} title="Where does this data come from?">
         {dataType === 'live' ? (
-          <p>AskIndia sends your topic, combined with question words, prepositions, comparisons, letters and numbers, to {q.source} autocomplete for {q.region}, using the free suggestion service{p.fetchedAt ? `, on ${fmtDate(p.fetchedAt)}` : ''}. Suggestions show what is commonly typed, not how often, so search volumes and cost per click show “–”: no estimate is made up.</p>
+          <p>Ask India sends your topic, combined with question words, prepositions, comparisons, letters and numbers, to {q.source} autocomplete for {q.region}, using the free suggestion service{p.fetchedAt ? `, on ${fmtDate(p.fetchedAt)}` : ''}. Suggestions show what is commonly typed, not how often, so search volumes and cost per click show “–”: no estimate is made up.</p>
         ) : dataType === 'ai' ? (
           <p>These searches and numbers are <b>estimates written by an AI model</b> that was asked how people in {q.region} search {q.source === 'AI assistants' ? 'AI assistants' : q.source} about “{q.keyword}”. Use them to explore ideas and direction; check volumes in a keyword tool before you cite them.</p>
         ) : (
-          <p>This project was saved by an older version of AskIndia with <b>example data</b> built from templates. Those searches and numbers are not real. Run the search again to collect real data.</p>
+          <p>This project was saved by an older version of Ask India with <b>example data</b> built from templates. Those searches and numbers are not real. Run the search again to collect real data.</p>
         )}
-        <p className="note">When the same search was collected before, AskIndia compares the two and marks what is new (NEW) and what dropped out (GONE).</p>
+        <p className="note">When the same search was collected before, Ask India compares the two and marks what is new (NEW) and what dropped out (GONE).</p>
       </Dialog>
 
       <Dialog open={hidOpen} onClose={() => setHidOpen(false)} title="Hidden from this research">

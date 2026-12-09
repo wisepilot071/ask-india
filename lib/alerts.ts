@@ -37,7 +37,7 @@ export async function emailDigest(to: string, items: { keyword: string; region: 
     + `<ul>${i.added.slice(0, 25).map((q) => `<li>${escHtml(q)}</li>`).join('')}</ul>`).join('');
   const total = withNews.reduce((n, i) => n + i.added.length, 0);
   const html = `<div style="font-family:Arial,sans-serif;color:#1b1838"><h2>New questions India is asking</h2>`
-    + `<p>Here is what changed this week for the topics you track on AskIndia.</p>${body}`
+    + `<p>Here is what changed this week for the topics you track on Ask India.</p>${body}`
     + `<p><a href="${siteUrl()}/alerts">Open your alerts</a>. You get this email because you set up a listening alert; remove the topic on that page to stop it.</p></div>`;
-  return sendEmail(to, `AskIndia: ${total} new questions on ${withNews.length} topic${withNews.length === 1 ? '' : 's'}`, html);
+  return sendEmail(to, `Ask India: ${total} new questions on ${withNews.length} topic${withNews.length === 1 ? '' : 's'}`, html);
 }

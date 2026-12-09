@@ -1,8 +1,8 @@
 {
-  "name": "askindia",
+  "name": "ask-india",
   "version": "1.0.0",
   "private": true,
-  "description": "Khojbin - India-first search question and keyword research tool for students",
+  "description": "Ask India - India-first question and evidence research workspace for students",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

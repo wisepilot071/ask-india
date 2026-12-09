@@ -1,4 +1,4 @@
-# AskIndia audit and parity matrix
+# Ask India audit and parity matrix
 
 Audit date: 8 December 2026. Baseline commit `7e28837` on `main`. Work branch `feat/student-research-slice1`.
 
@@ -35,7 +35,7 @@ Status: **working**, **partial**, **config-blocked** (code exists, cannot run wi
 
 ## 3. Parity matrix (reference = AnswerThePublic report observed 8 Dec 2026; tags: observed / documented / proposed)
 
-| Capability | Reference | AskIndia now | Decision / next |
+| Capability | Reference | Ask India now | Decision / next |
 | --- | --- | --- | --- |
 | Seed + locale | observed | Topic + website modes, 26 regions, 7 languages | Keep. Record applied locale; add assignment/DOI entry (DOI done on `/sources`). |
 | All-sources report | observed | One source per search | Next: unified report over configured providers with per-source state. |
@@ -53,7 +53,7 @@ Status: **working**, **partial**, **config-blocked** (code exists, cannot run wi
 1. **No invented data on real requests.** `demoData` deleted. Search API returns 503 `{unavailable:true}`; the explorer clears the previous report and explains. Home starts empty with real-search chips and three entry points.
 2. **Commercial removal.** Pricing page, Razorpay routes/lib, prices, promo banner, “upgrade” copy and plan badges removed across 20 files; fair-use limits table on `/help#limits`; `/pricing` redirects.
 3. **Missing ≠ zero.** Nullable `v`/`cpc`; DataForSEO mapping keeps `null` when Ads returns nothing.
-4. **Published sources (`/sources`, `/api/sources/search`, `/api/sources/doi`).** OpenAlex works search with year/type/open-access filters in the URL (restored on back/forward); DOI lookup merges Crossref metadata + update notices (incl. Retraction Watch) with OpenAlex access status, recording which provider supplied which field. Access is reported as “Open copy listed / Abstract only / Details only” — AskIndia does not claim to have read the full text. Selection exports to BibTeX, RIS and CSV with provenance. Results link from any question in the wheel (“Find evidence for this question”).
+4. **Published sources (`/sources`, `/api/sources/search`, `/api/sources/doi`).** OpenAlex works search with year/type/open-access filters in the URL (restored on back/forward); DOI lookup merges Crossref metadata + update notices (incl. Retraction Watch) with OpenAlex access status, recording which provider supplied which field. Access is reported as “Open copy listed / Abstract only / Details only” — Ask India does not claim to have read the full text. Selection exports to BibTeX, RIS and CSV with provenance. Results link from any question in the wheel (“Find evidence for this question”).
 5. **Hardening.** Indic normalisation fix, CSV formula escaping, http(s)-only links, security headers, per-IP burst limit on the keyless source APIs.
 
 ### Verification
@@ -85,10 +85,10 @@ Known gaps not addressed in this slice: requested-vs-applied locale; server-owne
 
 All changes are additive in the database (none) and code-only. Roll back by redeploying the previous Vercel deployment or reverting the branch merge. The removed `/api/razorpay/*` routes had no configured keys and no stored payments.
 
-## 7. Second slice: AskIndia report (8 December 2026)
+## 7. Second slice: Ask India report (8 December 2026)
 
 **What shipped:**
-- Renamed to **AskIndia**.
+- Renamed to **Ask India**.
 - New home page with one search box.
 - Unified report at `/report?q=&region=&lang=`:
   - Tabs: All, AI Models, Search Engines, Social Media, Shopping, each with counts and source icons.
@@ -101,7 +101,7 @@ All changes are additive in the database (none) and code-only. Roll back by rede
 **Data sources (DataForSEO removed at the owner's request):**
 - The DataForSEO account was refused by its API (40104) even after verification.
 - The owner then asked to remove it. All its code (`lib/dataforseo.ts`, report adapters) and its keys were deleted.
-- Search volumes, cost per click, People also ask and product cards are therefore gone: no free source supplies them, and AskIndia does not estimate them.
+- Search volumes, cost per click, People also ask and product cards are therefore gone: no free source supplies them, and Ask India does not estimate them.
 
 | Source | Service | Status |
 | --- | --- | --- |

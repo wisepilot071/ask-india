@@ -12,7 +12,7 @@ export function generateStaticParams() { return COLLECTIONS.map((c) => ({ slug: 
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const c = findCollection((await params).slug);
-  return c ? { title: `${c.title}: what India searches — AskIndia`, description: `Free research on ${c.keywords.length} ${c.title.toLowerCase()}: the questions people in India ask about each one.` } : {};
+  return c ? { title: `${c.title}: what India searches — Ask India`, description: `Free research on ${c.keywords.length} ${c.title.toLowerCase()}: the questions people in India ask about each one.` } : {};
 }
 
 /** Count of searches per brand from the shared cache, when the brand has been researched. */

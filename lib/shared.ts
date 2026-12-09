@@ -26,7 +26,7 @@ export type SearchResponse = {
 export type Hidden = { mods: string[]; queries: string[] };
 
 // ---------- Accounts and fair-use limits ----------
-// AskIndia is free. 'anon' is a signed-out visitor; every signed-in account gets the same limits.
+// Ask India is free. 'anon' is a signed-out visitor; every signed-in account gets the same limits.
 // Older rows may still carry 'starter' | 'growth' | 'business'; they are treated as an ordinary account.
 export type Plan = 'anon' | 'free' | 'starter' | 'growth' | 'business';
 export type Limits = {
@@ -85,7 +85,7 @@ export const SOURCES = ['Google', 'YouTube', 'Google Shopping', 'AI assistants']
 /** Sources answered by the AI model rather than by search-engine autocomplete. */
 export const AI_SOURCE = 'AI assistants';
 
-export const STUDIO_FORMATS = ['Blog article', 'YouTube script', 'Instagram carousel', 'LinkedIn post', 'Answer page (FAQ)'];
+export const STUDIO_FORMATS = ['Blog article', 'YouTube script', 'Instagram carousel', 'LinkedIn post', 'Answer page (FAQ)', 'Product description', 'Email newsletter'];
 export const STUDIO_TONES = ['Friendly and clear', 'Expert and detailed', 'Simple, for students', 'Persuasive'];
 export const STUDIO_LANGUAGES = ['English', 'Hinglish', 'Hindi (Devanagari)'];
 

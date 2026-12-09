@@ -11,7 +11,7 @@ export class SourceProviderError extends Error {
 const OPENALEX = 'https://api.openalex.org';
 const CROSSREF = 'https://api.crossref.org';
 const PER_PAGE = 15;
-const UA = `AskIndia/1.0 (+${(process.env.NEXT_PUBLIC_SITE_URL || 'https://khojbin.vercel.app').replace(/\/$/, '')})`;
+const UA = `AskIndia/1.0 (+${(process.env.NEXT_PUBLIC_SITE_URL || 'https://ask-india.vercel.app').replace(/\/$/, '')})`;
 
 const OA_SELECT = [
   'id', 'doi', 'display_name', 'publication_year', 'publication_date', 'type', 'language', 'open_access', 'is_retracted',
@@ -108,6 +108,16 @@ export async function searchOpenAlex(p: SourceSearchParams): Promise<SourceSearc
   const fetchedAt = new Date().toISOString();
   const results: SourceRecord[] = (Array.isArray(j?.results) ? j.results : []).map((w: OaWork) => mapOpenAlexWork(w, fetchedAt));
   return { results, total: int(j?.meta?.count), page: p.page, perPage: PER_PAGE, provider: 'openalex', query: p, fetchedAt };
+}
+
+/** One OpenAlex work by its id (e.g. W2741809807). Used when a source without a DOI is saved, so the stored record comes from OpenAlex, not the browser. */
+export async function fetchOpenAlexWork(id: string): Promise<SourceRecord> {
+  if (!/^W\d{1,12}$/.test(id)) throw new SourceProviderError('That is not an OpenAlex work id.', 'bad_request', 'openalex');
+  const u = new URL(`${OPENALEX}/works/${id}`);
+  u.searchParams.set('select', OA_SELECT);
+  const j = await getJson(withKey(u).toString(), 'openalex', 3600);
+  if (!j?.id) throw new SourceProviderError('OpenAlex has no work with that id.', 'not_found', 'openalex');
+  return mapOpenAlexWork(j as OaWork, new Date().toISOString());
 }
 
 export function mapCrossrefWork(m: OaWork, fetchedAt: string): SourceRecord {

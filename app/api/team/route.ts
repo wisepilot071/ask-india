@@ -64,8 +64,8 @@ export async function POST(req: Request) {
     const { error } = await admin.from('team_members').insert({ team_id: teamId, email: to, role: 'member', status: 'invited' });
     if (error) return json({ error: error.code === '23505' ? 'That person is already in or invited to this team.' : 'Could not invite.' }, error.code === '23505' ? 409 : 500);
     const link = `${siteUrl()}/team`;
-    const sent = await sendEmail(to, `You're invited to “${team.name}” on AskIndia`,
-      `<div style="font-family:Arial,sans-serif"><p>${escHtml(email || 'A AskIndia user')} invited you to the team <b>${escHtml(team.name)}</b> on AskIndia, a tool for researching what India searches.</p><p><a href="${link}">Sign in with this email address and accept the invite</a>.</p></div>`);
+    const sent = await sendEmail(to, `You're invited to “${team.name}” on Ask India`,
+      `<div style="font-family:Arial,sans-serif"><p>${escHtml(email || 'A Ask India user')} invited you to the team <b>${escHtml(team.name)}</b> on Ask India, a tool for researching what India searches.</p><p><a href="${link}">Sign in with this email address and accept the invite</a>.</p></div>`);
     return json({ ok: true, emailed: sent, link });
   }
 

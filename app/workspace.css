@@ -1,0 +1,82 @@
+/* Research workspace. Editorial reading surface: warm paper, navy ink, green actions, clay for selected facets. */
+.ws{max-width:1180px}
+.ws .eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--clay);font-weight:700;margin:0 0 6px}
+.ws h1{font-size:clamp(28px,3.6vw,42px);margin-bottom:8px}
+.ws h2{font-size:20px;margin-bottom:6px}
+.ws h3{font-size:17px;line-height:1.3}
+.ws .lede2{max-width:68ch;color:var(--mut);margin:0 0 20px}
+.ws label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.ws textarea.f{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 11px;width:100%;font:inherit;resize:vertical}
+.ws .card{display:grid;gap:12px;align-content:start}
+.ws .count{font-size:13px;font-weight:600;color:var(--mut);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:1px 9px;margin-left:6px;vertical-align:middle}
+.ws .lnk{background:none;border:0;color:var(--pea);text-decoration:underline;padding:4px 2px;min-height:32px;font-size:14px}
+.ws .btn.danger{background:var(--err);border-color:var(--err);color:#fff}
+.wsBtns{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.wsInline{display:flex;gap:8px;align-items:center}
+.wsInline .f{flex:1}
+.wsEmpty{max-width:620px}
+.wsGrid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;align-items:start}
+.wsMethods{border:0;padding:0;margin:0;display:grid;gap:8px}
+.wsMethods legend{font-size:14px;font-weight:600;margin-bottom:4px}
+.wsMethods label{grid-template-columns:auto 1fr;column-gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:400;cursor:pointer}
+.wsMethods label.on{border-color:var(--clay);background:var(--safBg)}
+.wsMethods input{grid-row:span 2;margin-top:4px}
+.wsMethods small{color:var(--mut);font-size:13px}
+.wsH2{margin:4px 0 10px}
+.wsList{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.wsItem{text-decoration:none;color:var(--ink);gap:4px!important}
+.wsItem:hover{border-color:var(--saf)}
+.wsItem span{color:var(--mut)}
+.wsHead{display:grid;gap:8px;margin-bottom:6px;max-width:80ch}
+.wsHead .btn{justify-self:start}
+.wsQ{font-family:Newsreader,Georgia,serif;font-size:20px;line-height:1.4;margin:0}
+.wsStatus{min-height:22px;font-size:14px;color:var(--pea);margin:0}
+.wsCols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+.wsMain{display:grid;gap:16px}
+.wsSide{display:grid;gap:16px;position:sticky;top:76px}
+.wsSide .btn{width:100%}
+.wsRows{list-style:none;margin:0;padding:0;display:grid}
+.wsRows li{display:grid;gap:4px;padding:10px 0;border-top:1px solid var(--line)}
+.wsRows li:first-child{border-top:0}
+.wsRows .pre{white-space:pre-wrap}
+.wsRows blockquote{margin:2px 0;padding:6px 10px;border-left:3px solid #6F7881;background:light-dark(#FBF3DA,#2A2618);font-family:Newsreader,Georgia,serif}
+.relTag{font-size:12px;text-transform:uppercase;letter-spacing:.05em;border-radius:6px;padding:1px 6px;margin-right:4px;background:var(--peaBg);color:var(--pea)}
+.rel-contradicts .relTag{background:var(--safBg);color:var(--clay)}
+.rel-qualifies .relTag,.rel-background .relTag{background:var(--bg);color:var(--mut);border:1px solid var(--line)}
+.wsSources{margin:0;padding-left:22px;display:grid;gap:14px}
+.wsSource{display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--line)}
+.wsSource:first-child{border-top:0}
+.wsSource.out h3{text-decoration:line-through;color:var(--mut)}
+.wsSource h3 a{color:var(--ink)}
+.wsAbs{font-family:Newsreader,Georgia,serif;font-size:17px;line-height:1.6;max-width:70ch;background:var(--bg);padding:10px 12px;border-radius:10px}
+.wsAbs::selection{background:#F4DB9C;color:#202A39}
+.acc{font-weight:600}
+.acc.open_copy_listed{color:var(--pea)}
+.acc.metadata_only{color:var(--clay)}
+.wsScreen{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.wsEv{display:grid;gap:10px;border:1px dashed var(--clay);border-radius:12px;padding:12px}
+.wsEv .btn{justify-self:start}
+@media (max-width:900px){
+  .wsGrid,.wsCols{grid-template-columns:1fr}
+  .wsSide{position:static;order:2}
+}
+
+/* redesign: reading surface, question always in view, citations open their passage */
+.ws h1{font-weight:500}
+.ws h2{font-weight:500}
+.wsSide .card{background:var(--surface)}
+.wsQCard{background:var(--sand)!important;border-color:transparent!important}
+.wsQCard .eyebrow{margin:0}
+.wsQ.sm{font-size:18px}
+.wsCounts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;font-size:var(--fs-sm);color:var(--ink-2)}
+.wsCounts b{font:500 20px/1 var(--serif);color:var(--ink);margin-right:4px}
+.wsSaved{margin:0;min-height:20px}
+.wsStatus{position:sticky;top:72px;z-index:5}
+.wsStatus:not(:empty){background:var(--sage);color:var(--green);font-weight:600;padding:6px 12px;border-radius:var(--r);display:inline-block;animation:fadeIn var(--t-in) var(--ease)}
+.wsAbs{background:var(--paper);max-width:68ch}
+.wsSource h3:focus{outline:none}
+.wsSource h3:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.wsSource.cited{background:linear-gradient(90deg,#F4DB9C33,transparent 60%);border-radius:var(--r);padding-inline:10px;margin-inline:-10px}
+.cite{background:none;border:0;padding:0 2px;font:inherit;font-weight:700;color:var(--green);text-decoration:underline;text-underline-offset:3px;min-height:24px;cursor:pointer}
+.cite:hover{color:var(--green-hover)}
+.wsRows blockquote{background:#F4DB9C59;border-left-color:#805915}

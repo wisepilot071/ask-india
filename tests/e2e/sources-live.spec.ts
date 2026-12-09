@@ -64,3 +64,21 @@ test('@live a bad DOI gets a clear message, not a fake record', async ({ page })
   const r = await page.request.get('/api/sources/doi?doi=10.9999/khojbin-does-not-exist-12345');
   expect(r.status()).toBe(404);
 });
+
+test('@live Wikipedia: topic lists candidate articles, a chosen article returns a dated daily series', async ({ request }) => {
+  const c = await request.get('/api/wikipedia?q=toys&ed=en');
+  expect(c.ok()).toBeTruthy();
+  const cj = await c.json();
+  expect(cj.candidates.map((x: { title: string }) => x.title)).toContain('Toy');
+  const r = await request.get('/api/wikipedia?title=Toy&ed=en&days=30');
+  expect(r.ok()).toBeTruthy();
+  const s = await r.json();
+  expect(s.article.title).toBe('Toy');
+  expect(s.article.project).toBe('en.wikipedia');
+  expect(s.agent).toBe('user');
+  expect(s.points).toHaveLength(30);
+  expect(s.points.filter((p: { views: number | null }) => typeof p.views === 'number').length).toBeGreaterThan(20);
+  // A redirect resolves to the canonical article; a missing article is a clear 404, not an empty chart.
+  expect((await (await request.get('/api/wikipedia?title=Toys&ed=en&days=7')).json()).article.title).toBe('Toy');
+  expect((await request.get('/api/wikipedia?title=Zzqx%20no%20such%20article%2012345&ed=en')).status()).toBe(404);
+});

@@ -93,7 +93,7 @@ async function anthropic(prompt: string, o: GenOpts): Promise<{ text: string; so
 /** Plain text answer. `grounded` asks Gemini to use Google Search and returns the web sources it used. */
 export async function generateText(prompt: string, o: GenOpts = {}) {
   const info = llmInfo();
-  if (!info) throw new LlmError('No AI model is connected to this AskIndia server.', 'not_configured');
+  if (!info) throw new LlmError('No AI model is connected to this Ask India server.', 'not_configured');
   if (info.provider !== 'gemini') return { ...(await anthropic(prompt, { ...o, grounded: false })), info, grounded: false };
   if (!o.grounded) return { ...(await gemini(prompt, o)), info, grounded: false };
   try {
