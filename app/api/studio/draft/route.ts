@@ -24,13 +24,14 @@ export async function POST(req: Request) {
   const words = Math.min(2500, Math.max(150, Math.round(+(b.words as number) || 900)));
   const related = Array.isArray(b.related) ? b.related.map((x) => cleanText(x, 140)).filter(Boolean).slice(0, 12) : [];
   const notes = cleanText(b.notes, 600);
+  const audience = cleanText(b.audience, 160);
 
   let left: number | null;
   try { left = await useMonthly(req, viewer, 'article'); } catch { return json({ error: 'Could not check your monthly limit.' }, 503); }
   if (left === -1) return json({ error: 'You have reached this month’s fair-use limit for drafts. It resets on the 1st.' }, 429);
 
   try {
-    const draft = await aiDraft({ question, format, tone, language, words, related, notes });
+    const draft = await aiDraft({ question, format, tone, language, words, related, notes, audience });
     return json({ draft, remaining: left });
   } catch (e) {
     console.error('draft failed', e);

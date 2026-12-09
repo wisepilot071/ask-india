@@ -91,13 +91,13 @@ test('report: tabs, Amazon unavailable, filters, views and the detail panel', as
   await expect(page.locator('.rows .row')).toHaveCount(4);
 
   // Long Hindi label wraps inside the row instead of overflowing.
-  const hindi = page.getByRole('button', { name: /बच्चों के लिए/ });
+  const hindi = page.getByRole('button', { name: /^बच्चों के लिए/ });
   await expect(hindi).toBeVisible();
   const box = await hindi.boundingBox();
   expect(box!.x + box!.width).toBeLessThanOrEqual((page.viewportSize()!.width) + 1);
 
   // Open a result: panel shows source, date and scope; Escape returns focus to the row.
-  const row = page.getByRole('button', { name: 'how to clean baby toys' });
+  const row = page.getByRole('button', { name: 'how to clean baby toys', exact: true });
   await row.click();
   const panel = page.getByRole('dialog', { name: 'how to clean baby toys' });
   await expect(panel).toBeVisible();
@@ -161,7 +161,7 @@ test('Wikipedia chart: keyboard and pointer read the same values as the table; g
 test('reduced motion: panels and tabs still change state without movement', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/report?q=toys');
-  await page.getByRole('button', { name: 'toys for kids' }).click();
+  await page.getByRole('button', { name: 'toys for kids', exact: true }).click();
   const panel = page.locator('.panel');
   await expect(panel).toBeVisible();
   const dur = await panel.evaluate((el) => parseFloat(getComputedStyle(el).animationDuration));
@@ -186,7 +186,7 @@ test('tablet width: home, report with panel and sources have no serious axe viol
   await page.goto('/');
   expect(await serious(page)).toEqual([]);
   await page.goto('/report?q=toys');
-  await page.getByRole('button', { name: 'toys for kids' }).click();
+  await page.getByRole('button', { name: 'toys for kids', exact: true }).click();
   await expect(page.locator('.panel')).toBeVisible();
   expect(await serious(page)).toEqual([]);
   await page.goto('/sources');
@@ -196,7 +196,7 @@ test('tablet width: home, report with panel and sources have no serious axe viol
 test('zoom and reflow: report has no horizontal scroll at 320 px wide', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/report?q=toys');
-  await expect(page.getByRole('button', { name: 'toys for kids' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'toys for kids', exact: true })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });

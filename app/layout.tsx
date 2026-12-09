@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import Header from '@/components/Header';
+import Ankur from '@/components/Ankur';
 import './globals.css';
 import './pages.css';
 
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
           <span>Ask India is free. Every number says where it came from; a missing number is shown as “–”, never as zero.</span>
         </footer>
+        <Ankur />
       </body>
     </html>
   );

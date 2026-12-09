@@ -1,0 +1,74 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import type { ReportQuery } from '@/lib/report/types';
+
+type Product = { rank: number; name: string; brand: string; price: string | null; store: string; why: string; link: { label: string; url: string }; image?: string | null };
+type Result = { status: 'ok' | 'empty' | 'error' | 'not_connected'; message?: string; products: Product[]; sources: { title: string; url: string }[]; generatedAt: string; model: string | null };
+
+const TINTS = ['#E3EEE7', '#F6E3DC', '#F4E9C8', '#E2E8F4', '#EDE3F1'];
+const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** Popular products in Indian stores for the topic. Found by an AI model using Google Search; not a sales ranking. */
+export default function TopProducts({ query }: { query: ReportQuery }) {
+  const [res, setRes] = useState<Result | 'loading'>('loading');
+  const load = useCallback(async () => {
+    setRes('loading');
+    try {
+      const u = new URLSearchParams({ q: query.q, region: query.region });
+      const r = await fetch('/api/report/products?' + u.toString());
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Could not load products.');
+      setRes(j);
+    } catch (e) {
+      setRes({ status: 'error', message: (e as Error).message, products: [], sources: [], generatedAt: new Date().toISOString(), model: null });
+    }
+  }, [query.q, query.region]);
+  useEffect(() => { load(); }, [load]);
+
+  return (
+    <section className="prodCard" aria-labelledby="prodH" id="products" aria-busy={res === 'loading'}>
+      <div className="prodHead">
+        <div>
+          <h2 id="prodH">Top 10 products in India</h2>
+          <p className="note">Top products in Indian stores for “{query.q}”{query.region !== 'All India' ? `, for a shopper in ${query.region}` : ''}.</p>
+        </div>
+      </div>
+
+      {res === 'loading' && (
+        <ol className="prodRow" aria-label="Loading products">
+          {Array.from({ length: 6 }, (_, i) => <li key={i} className="prod ghost" aria-hidden="true"><span className="prodImg" /><span className="skelLine" /><span className="skelLine short" /></li>)}
+        </ol>
+      )}
+      {res !== 'loading' && (res.status === 'error' || res.status === 'not_connected') && (
+        <p className="note pad" role="status">{res.message} {res.status === 'error' && <button type="button" className="lnk" onClick={load}>Try again</button>}</p>
+      )}
+      {res !== 'loading' && res.status === 'empty' && <p className="note pad">No products came up for this topic. It may not be something people buy.</p>}
+      {res !== 'loading' && res.status === 'ok' && (
+        <>
+          <ol className="prodRow">
+            {res.products.map((p, i) => (
+              <li key={p.name} className="prod" style={{ animationDelay: `${Math.min(i, 9) * 30}ms` }}>
+                <span className={'prodImg' + (p.image ? ' photo' : '')} style={{ background: p.image ? '#fff' : TINTS[i % TINTS.length] }} aria-hidden="true">
+                  {p.image
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={p.image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+                    : <b>{(p.brand || p.name).slice(0, 1).toUpperCase()}</b>}
+                  <i>#{p.rank}</i>
+                </span>
+                <span className="prodRank sr">Rank {p.rank}</span>
+                <a className="prodName" href={p.link.url} target="_blank" rel="noopener noreferrer nofollow" title={p.name}>{p.name}<span className="sr"> (search {p.link.label}, opens in a new tab)</span></a>
+                {p.brand && <span className="prodBrand">{p.brand}</span>}
+                {p.price ? <span className="prodPrice">{p.price}</span> : <a className="prodCheck" href={p.link.url} target="_blank" rel="noopener noreferrer nofollow">See today’s price<span className="sr"> for {p.name} on {p.link.label}</span> ↗</a>}
+                <span className="prodStore">{p.store}</span>
+                {p.why && <span className="prodWhy">{p.why}</span>}
+              </li>
+            ))}
+          </ol>
+          <p className="note prodNote">
+            {res.products.some((p) => p.price) ? `Prices as listed on ${day(res.generatedAt)}. ` : ''}Tap a product to see it in the store.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}

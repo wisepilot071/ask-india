@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { cleanProducts, shoppingProducts } from '@/lib/report/products';
+import { mdToHtml } from '@/lib/markdown';
+
+describe('cleanProducts', () => {
+  it('keeps at most 10, drops duplicates and blanks, ranks in order', () => {
+    const raw = { products: [
+      { name: 'NAVYSPORT Cushioned Ankle Socks Pack of 5', brand: 'NAVYSPORT', price: '₹269.00', store: 'Amazon.in', why: 'Amazon bestseller' },
+      { name: 'navysport cushioned ankle socks pack of 5', brand: 'x', price: '₹1', store: 'Amazon.in' },
+      { name: '', price: '₹10' },
+      ...Array.from({ length: 12 }, (_, i) => ({ name: `Product ${i}`, price: 'Rs. 1,299', store: 'Flipkart' })),
+    ] };
+    const out = cleanProducts(raw);
+    expect(out).toHaveLength(10);
+    expect(out[0]).toMatchObject({ rank: 1, price: '₹269.00', store: 'Amazon.in' });
+    expect(out[1]).toMatchObject({ rank: 2, name: 'Product 0', price: '₹1,299', store: 'Flipkart' });
+  });
+
+  it('never links to a URL the model wrote; links go to a store search', () => {
+    const [p] = cleanProducts({ products: [{ name: 'Puma Lifestyle Socks', price: 'about 500', store: 'Some Shop', url: 'https://evil.example/x' }] });
+    expect(p.price).toBeNull();
+    expect(p.link.url).toBe('https://www.google.com/search?tbm=shop&gl=in&q=Puma%20Lifestyle%20Socks');
+    const [a] = cleanProducts([{ name: 'Decathlon Running Socks', store: 'amazon india', price: '199' }]);
+    expect(a.link.url).toBe('https://www.amazon.in/s?k=Decathlon%20Running%20Socks');
+    expect(a.price).toBe('₹199');
+  });
+});
+
+describe('shoppingProducts (Google Shopping India)', () => {
+  it('keeps the real photo, price, rating and store link; refuses non-https URLs', () => {
+    const out = shoppingProducts({ shopping_results: [
+      { title: 'Campus Mens North Running Shoes', source: 'Amazon.in', price: '₹1,299.00', rating: 4.1, reviews: 23456, product_link: 'https://www.google.com/shopping/product/1', thumbnail: 'https://encrypted-tbn0.gstatic.com/a.jpg' },
+      { title: 'Shoe 2', source: 'Flipkart', price: '$20', thumbnail: 'javascript:alert(1)', link: 'http://x' },
+    ] });
+    expect(out[0]).toMatchObject({ rank: 1, price: '₹1,299.00', store: 'Amazon.in', why: '4.1★ from 23,456 ratings', image: 'https://encrypted-tbn0.gstatic.com/a.jpg', link: { url: 'https://www.google.com/shopping/product/1' } });
+    expect(out[1].image).toBeNull();
+    expect(out[1].price).toBeNull();
+    expect(out[1].link.url).toBe('https://www.flipkart.com/search?q=Shoe%202');
+  });
+});
+
+describe('mdToHtml tables', () => {
+  it('renders pipe tables and escapes cell HTML', () => {
+    const html = mdToHtml('| Sock | Price |\n|---|---|\n| Cotton <b> | ₹200 |\n| Wool | ₹450 |\n\nAfter.');
+    expect(html).toContain('<table><thead><tr><th scope="col">Sock</th><th scope="col">Price</th></tr></thead>');
+    expect(html).toContain('<td>Cotton &lt;b&gt;</td><td>₹200</td>');
+    expect(html).toContain('<p>After.</p>');
+  });
+});

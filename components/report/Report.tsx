@@ -12,14 +12,16 @@ import {
 import { SourceIcon } from './SourceIcon';
 import { SourceMarker } from './SourceMarker';
 import ContentDialog from './ContentDialog';
-import SaveToProject from '../SaveToProject';
 import WikiCard from './WikiCard';
 import DetailPanel from './DetailPanel';
 import SourceCompare, { sourceName } from './SourceCompare';
 import TopicWheel from './TopicWheel';
+import SourceSunburst, { type MapGroup } from './SourceSunburst';
+import TopProducts from './TopProducts';
+import { rememberSearch } from '../RecentSearches';
 
 type Tab = 'all' | 'search' | 'social' | 'shopping' | 'ai';
-type View = 'list' | 'table' | 'wheel';
+type View = 'list' | 'table' | 'wheel' | 'map';
 type Load = Section | 'loading';
 
 const TABS: { id: Tab; label: string }[] = [
@@ -36,7 +38,9 @@ const SOURCE_SECTION: Partial<Record<SourceId, SectionKind>> = {
 const SECTION_NAME: Record<SectionKind, string> = { google: 'Google', youtube: 'YouTube', shop: 'Google Shopping', bing: 'Bing', ddg: 'DuckDuckGo', amazon: 'Amazon India', ai: 'AI prompts' };
 const INTENTS: Intent4[] = ['informational', 'commercial', 'navigational', 'transactional'];
 const GROUP_ORDER: ModGroup[] = ['questions', 'prepositions', 'comparisons', 'alphabet', 'related'];
-const VIEWS: { id: View; label: string }[] = [{ id: 'list', label: 'List' }, { id: 'table', label: 'Table' }, { id: 'wheel', label: 'Topic wheel' }];
+const VIEWS: { id: View; label: string }[] = [{ id: 'list', label: 'List' }, { id: 'table', label: 'Table' }, { id: 'wheel', label: 'Topic wheel' }, { id: 'map', label: 'Source map' }];
+const FIRST = 10;
+const PER_PAGE = [20, 50, 100];
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 const time = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -82,7 +86,7 @@ function AiRow({ p, region, onWrite }: { p: AiPrompt; region: string; onWrite: (
         </div>
         <div className="rAct">
           <button type="button" className="btn sm" aria-expanded={open} onClick={() => (open ? setOpen(false) : ask())}>{open ? 'Hide answer' : 'Get AI answer'}</button>
-          <button type="button" className="btn sm" onClick={() => onWrite(p.text)}>Draft</button>
+          <button type="button" className="btn sm" onClick={() => onWrite(p.text)}>✦ Generate content</button>
         </div>
       </div>
       {open && (
@@ -128,10 +132,17 @@ export default function Report({ query }: { query: ReportQuery }) {
   const sheet = useRef<HTMLDialogElement>(null);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const keepScroll = useRef<number | null>(null);
+  // Results start short; "View all" opens pages of 20, 50 or 100.
+  const [paged, setPaged] = useState(false);
+  const [per, setPer] = useState(20);
+  const [page, setPage] = useState(0);
+  const listTop = useRef<HTMLHeadingElement>(null);
+  const fresh = useRef(false);
 
   const load = useCallback(async (kind: SectionKind) => {
     setSecs((s) => ({ ...s, [kind]: 'loading' }));
     const u = new URLSearchParams({ kind, q: query.q, region: query.region, lang: query.lang });
+    if (fresh.current) u.set('fresh', '1');
     try {
       const r = await fetch('/api/report/section?' + u.toString());
       const j = await r.json();
@@ -149,7 +160,12 @@ export default function Report({ query }: { query: ReportQuery }) {
     const v = p.get('view') as View | null; if (v && VIEWS.some((x) => x.id === v)) setView(v);
     const g = p.get('type') as ModGroup | null; if (g && GROUP_ORDER.includes(g)) setGroup(g);
   }, []);
-  useEffect(() => { setForm(query); SECTION_KINDS.forEach((k) => load(k)); setSelId(null); setPanelOpen(false); }, [query, load]);
+  // An "Update" link (?fresh=1) fetches live data once; the flag is then dropped from the address.
+  useLayoutEffect(() => {
+    const u = new URL(window.location.href);
+    if (u.searchParams.get('fresh') === '1') { fresh.current = true; u.searchParams.delete('fresh'); window.history.replaceState(window.history.state, '', u); }
+  }, []);
+  useEffect(() => { setForm(query); SECTION_KINDS.forEach((k) => load(k)); setSelId(null); setPanelOpen(false); const t = setTimeout(() => { fresh.current = false; }, 0); return () => clearTimeout(t); }, [query, load]);
   useEffect(() => {
     const u = new URL(window.location.href);
     const set = (k: string, v: string, def: string) => (v === def ? u.searchParams.delete(k) : u.searchParams.set(k, v));
@@ -205,6 +221,30 @@ export default function Report({ query }: { query: ReportQuery }) {
   const answering = okSections.filter((s) => (s.kind === 'ai' ? s.prompts.length : s.ideas.length) > 0).length;
   const selected = selId ? ideas.find((i) => i.id === selId) ?? null : null;
   const activeFilters = (group !== 'all' ? 1 : 0) + (intent !== 'all' ? 1 : 0) + (sort !== 'source' ? 1 : 0) + (src !== 'all' ? 1 : 0);
+
+  // Paging: a new filter, tab or topic starts again at page one.
+  useEffect(() => { setPage(0); }, [tab, src, group, intent, text, sort, query]);
+  const pages = Math.max(1, Math.ceil(visibleIdeas.length / per));
+  const pg = Math.min(page, pages - 1);
+  const shownIdeas = paged ? visibleIdeas.slice(pg * per, pg * per + per) : visibleIdeas.slice(0, FIRST);
+  const goPage = (n: number) => { setPage(n); listTop.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+  const mapIdeas = useMemo(() => {
+    let list = ideas;
+    if (intent !== 'all') list = list.filter((i) => i.intent === intent);
+    if (text.trim()) { const t = text.trim().toLowerCase(); list = list.filter((i) => i.text.toLowerCase().includes(t)); }
+    return list;
+  }, [ideas, intent, text]);
+
+  // Ankur (the helper chat) reads what is on screen; recent searches remember this topic.
+  useEffect(() => {
+    window.__askIndiaContext = { topic: query.q, region: query.region, lang: query.lang, suggestions: visibleIdeas.slice(0, 40).map((i) => i.text) };
+    return () => { window.__askIndiaContext = undefined; };
+  }, [query, visibleIdeas]);
+  useEffect(() => {
+    if (loading.length) return;
+    rememberSearch({ q: query.q, region: query.region, lang: query.lang, count: ideas.length });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading.length, query]);
 
   // What is ready and what is not, for the sources in the current tab. Retry is scoped to the failing source.
   const tabStatus = (() => {
@@ -335,6 +375,8 @@ export default function Report({ query }: { query: ReportQuery }) {
         <Link href={`/sources?q=${encodeURIComponent(query.q)}`} className="entryCard"><span className="mkA" aria-hidden="true">§</span><span><b>Academic sources</b><small>Papers from OpenAlex and Crossref</small></span></Link>
       </nav>
 
+      <TopProducts query={query} />
+
       {allOff && (
         <div className="emptyCard" role="status">
           <h2>No live data for this search right now</h2>
@@ -381,7 +423,7 @@ export default function Report({ query }: { query: ReportQuery }) {
             ) : (
               <section className="block" aria-labelledby="kwH">
                 <div className="secHead">
-                  <h2 id="kwH">{tab === 'all' ? 'What people type' : `${TABS.find((t) => t.id === tab)!.label} suggestions`}</h2>
+                  <h2 id="kwH" ref={listTop}>{tab === 'all' ? 'What people type' : `${TABS.find((t) => t.id === tab)!.label} suggestions`}</h2>
                   <p className="note" aria-live="polite">{visibleIdeas.length} shown{activeFilters ? ` · ${activeFilters} filter${activeFilters === 1 ? '' : 's'} on` : ''}</p>
                 </div>
                 {srcChips}
@@ -398,19 +440,21 @@ export default function Report({ query }: { query: ReportQuery }) {
 
                 <div className="viewBody" key={view}>
                   {view === 'wheel' && <TopicWheel ideas={wheelIdeas} group={group} onGroup={setGroup} topic={query.q} />}
-                  {view === 'table' ? (
+                  {view === 'map' && <SourceSunburst topic={query.q} ideas={mapIdeas} prompts={visiblePrompts}
+                    onPickIdea={openIdea} onPickPrompt={(t) => setWriteQ(t)} onPickGroup={(g: MapGroup) => { chooseTab(g === 'ai' ? 'ai' : g); }} />}
+                  {view === 'map' ? null : view === 'table' ? (
                     <div className="scroll">
                       <table className="ideaTable">
                         <caption className="sr">Search suggestions for {query.q}</caption>
-                        <thead><tr><th scope="col">Suggestion</th><th scope="col">Source</th><th scope="col">Kind</th><th scope="col">Intent</th><th scope="col"><span className="sr">Actions</span></th></tr></thead>
+                        <thead><tr><th scope="col">Suggestion</th><th scope="col">Source</th><th scope="col">Kind</th><th scope="col">Intent</th><th scope="col">Content</th></tr></thead>
                         <tbody>
-                          {visibleIdeas.slice(0, 400).map((r) => (
+                          {shownIdeas.map((r) => (
                             <tr key={r.id} className={selId === r.id ? 'sel' : ''} aria-selected={selId === r.id}>
                               <td><button type="button" className="rOpen" onClick={(e) => openIdea(r, e.currentTarget)}>{r.text}</button></td>
                               <td><span className="srcCell"><SourceMarker id={r.source} /> {sourceName(r.source)}</span></td>
                               <td>{MOD_LABEL[r.group]}</td>
                               <td><Intents list={[r.intent]} /></td>
-                              <td><SaveToProject compact label="Save" payload={{ type: 'question', text: r.text, origin: originFor(r) }} newTitle={r.text} /></td>
+                              <td><button type="button" className="genBtn" onClick={() => setWriteQ(r.text)} aria-label={`Generate content for ${r.text}`}><span aria-hidden="true">✦</span> Generate content</button></td>
                             </tr>
                           ))}
                         </tbody>
@@ -418,8 +462,8 @@ export default function Report({ query }: { query: ReportQuery }) {
                     </div>
                   ) : (
                     <ul className="rows" aria-label="Suggestions">
-                      {visibleIdeas.slice(0, 400).map((r) => (
-                        <li key={r.id} className={'row' + (selId === r.id ? ' sel' : '')}>
+                      {shownIdeas.map((r, ri) => (
+                        <li style={{ animationDelay: `${Math.min(ri, 12) * 18}ms` }} key={r.id} className={'row' + (selId === r.id ? ' sel' : '')}>
                           <div className="rMain">
                             <SourceMarker id={r.source} />
                             <div className="rText">
@@ -428,8 +472,7 @@ export default function Report({ query }: { query: ReportQuery }) {
                             </div>
                             <Intents list={[r.intent]} />
                             <div className="rAct">
-                              <SaveToProject compact label="Save" payload={{ type: 'question', text: r.text, origin: originFor(r) }} newTitle={r.text} />
-                              <Link className="lnk" href={`/sources?q=${encodeURIComponent(r.text)}`} aria-label={`Find evidence for ${r.text}`}>Evidence</Link>
+                              <button type="button" className="genBtn" onClick={() => setWriteQ(r.text)} aria-label={`Generate content for ${r.text}`}><span aria-hidden="true">✦</span> <span className="genTxt">Generate content</span></button>
                             </div>
                           </div>
                         </li>
@@ -440,7 +483,32 @@ export default function Report({ query }: { query: ReportQuery }) {
                   {!visibleIdeas.length && !tabLoading(tab) && (ideas.some((i) => inTab(i, tab))
                     ? <p className="note pad">Nothing matches these filters. <button type="button" className="lnk" onClick={() => { setGroup('all'); setIntent('all'); setText(''); setSrc('all'); }}>Clear filters</button></p>
                     : <p className="note pad">No search suggestions could be loaded here right now. Nothing has been filled in.</p>)}
-                  {visibleIdeas.length > 400 && <p className="note pad">Showing the first 400. Export CSV for all {visibleIdeas.length}.</p>}
+                  {view !== 'wheel' && view !== 'map' && visibleIdeas.length > FIRST && (
+                    <div className="pager">
+                      {!paged ? (
+                        <>
+                          <button type="button" className="btn pri viewAll" onClick={() => setPaged(true)}>☰ View all {visibleIdeas.length} results</button>
+                          <span className="note">Showing {FIRST} of {visibleIdeas.length}</span>
+                        </>
+                      ) : (
+                        <>
+                          <nav className="pgNav" aria-label="Result pages">
+                            <button type="button" className="pgBtn" disabled={pg === 0} onClick={() => goPage(pg - 1)} aria-label="Previous page">‹</button>
+                            {Array.from({ length: pages }, (_, i) => i).filter((i) => i === 0 || i === pages - 1 || Math.abs(i - pg) <= 2).map((i, k, arr) => (
+                              <span key={i} className="pgWrap">
+                                {k > 0 && i - arr[k - 1] > 1 && <span className="pgGap" aria-hidden="true">…</span>}
+                                <button type="button" className={'pgBtn' + (i === pg ? ' on' : '')} aria-current={i === pg ? 'page' : undefined} onClick={() => goPage(i)}>{i + 1}</button>
+                              </span>
+                            ))}
+                            <button type="button" className="pgBtn" disabled={pg >= pages - 1} onClick={() => goPage(pg + 1)} aria-label="Next page">›</button>
+                          </nav>
+                          <label className="pgPer">Show <select className="f mini" value={per} onChange={(e) => { setPer(+e.target.value); setPage(0); }}>{PER_PAGE.map((n) => <option key={n}>{n}</option>)}</select> per page</label>
+                          <span className="note">Showing {pg * per + 1}–{Math.min(visibleIdeas.length, pg * per + per)} of {visibleIdeas.length}</span>
+                          <button type="button" className="lnk" onClick={() => { setPaged(false); goPage(0); }}>Show fewer</button>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
               </section>
             )}

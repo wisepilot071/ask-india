@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { LANGS, REGIONS } from '@/lib/shared';
 import { SOURCE_LABEL, type SourceId } from '@/lib/report/types';
 import { SourceMarker } from './report/SourceMarker';
+import RecentSearches from './RecentSearches';
 
 const EXAMPLES = {
   topic: ['toys', 'second hand books', 'upsc coaching', 'electric scooter', 'cloud kitchen'],
@@ -76,6 +77,8 @@ export default function HomeSearch() {
           <p className="homeAlt">Researching a company? <Link href="/?mode=site">Analyse a website</Link></p>
         </div>
       </section>
+
+      <RecentSearches />
 
       <section className="homeHow" aria-labelledby="howH" id="how">
         <div className="homeHowIn">

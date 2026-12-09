@@ -126,7 +126,7 @@ function failed(kind: SectionKind, q: ReportQuery, e: unknown): Section {
 }
 
 /** Cached for a day per keyword, place and language. Failures are never cached, so a retry fetches again. */
-export async function loadSection(kind: SectionKind, q: ReportQuery): Promise<Section> {
+export async function loadSection(kind: SectionKind, q: ReportQuery, opts: { fresh?: boolean } = {}): Promise<Section> {
   if (kind === 'amazon' && freeSuggestionsOn() && !amazonOn()) return { ...base(kind, q, ENGINE_INFO.amazon.provider, ENGINE_INFO.amazon.method), status: 'unavailable', message: AMAZON_DOWN };
   if (!isConnected(kind)) return failed(kind, q, kind === 'ai' ? new LlmError('', 'not_configured') : new SuggestError('Free suggestion sources are switched off on this server.', 'off'));
   const cached = unstable_cache(async () => {
@@ -136,6 +136,8 @@ export async function loadSection(kind: SectionKind, q: ReportQuery): Promise<Se
   }, ['askindia-report-v2', kind, q.q, q.region, q.lang], { revalidate: CACHE_SECONDS, tags: ['report'] });
   const started = Date.now();
   try {
+    // "Update" asks for live data now; the day-long copy is left for everyone else.
+    if (opts.fresh) return { ...(kind === 'ai' ? await ai(q) : await suggestions(kind, q)), cached: false };
     const s = await cached();
     return { ...s, cached: Date.parse(s.fetchedAt) < started - 5000 };
   } catch (e) {
