@@ -473,3 +473,9 @@
 .trendData summary{cursor:pointer;font-weight:600;color:var(--green);min-height:32px;display:flex;align-items:center}
 .trendData .scroll{max-height:260px;overflow:auto;background:var(--surface);border-radius:var(--r);margin-top:6px}
 @media(max-width:760px){.trendStats{grid-template-columns:repeat(2,minmax(0,1fr))}.trendStats b{font-size:16px}.trendCard{padding:var(--s3)}}
+
+/* Store switch on Top 10 products */
+.prodSwitch{display:inline-flex;padding:4px;gap:4px;border-radius:var(--r-pill);background:var(--sand);align-self:center}
+.prodTab{min-height:36px;padding:0 16px;border-radius:var(--r-pill);border:0;background:transparent;font:600 14px var(--sans);color:var(--ink-2);cursor:pointer;transition:background-color var(--t-press) var(--ease),color var(--t-press) var(--ease)}
+.prodTab.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px #20283920}
+.prodTab.amz.on{background:#232F3E;color:#fff}

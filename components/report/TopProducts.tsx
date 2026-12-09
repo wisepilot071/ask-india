@@ -9,12 +9,17 @@ const TINTS = ['#E3EEE7', '#F6E3DC', '#F4E9C8', '#E2E8F4', '#EDE3F1'];
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** Popular products in Indian stores for the topic. Found by an AI model using Google Search; not a sales ranking. */
+type Store = 'all' | 'amazon';
+const STORE_TABS: { id: Store; label: string }[] = [{ id: 'all', label: 'All stores' }, { id: 'amazon', label: 'Amazon.in' }];
+
 export default function TopProducts({ query }: { query: ReportQuery }) {
+  const [store, setStore] = useState<Store>('all');
   const [res, setRes] = useState<Result | 'loading'>('loading');
   const load = useCallback(async () => {
     setRes('loading');
     try {
       const u = new URLSearchParams({ q: query.q, region: query.region });
+      if (store === 'amazon') u.set('store', 'amazon');
       const r = await fetch('/api/report/products?' + u.toString());
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Could not load products.');
@@ -22,7 +27,7 @@ export default function TopProducts({ query }: { query: ReportQuery }) {
     } catch (e) {
       setRes({ status: 'error', message: (e as Error).message, products: [], sources: [], generatedAt: new Date().toISOString(), model: null });
     }
-  }, [query.q, query.region]);
+  }, [query.q, query.region, store]);
   useEffect(() => { load(); }, [load]);
 
   return (
@@ -30,7 +35,12 @@ export default function TopProducts({ query }: { query: ReportQuery }) {
       <div className="prodHead">
         <div>
           <h2 id="prodH">Top 10 products in India</h2>
-          <p className="note">Top products in Indian stores for “{query.q}”{query.region !== 'All India' ? `, for a shopper in ${query.region}` : ''}.</p>
+          <p className="note">{store === 'amazon' ? 'Top results on Amazon.in' : 'Top products in Indian stores'} for “{query.q}”{store === 'all' && query.region !== 'All India' ? `, for a shopper in ${query.region}` : ''}.</p>
+        </div>
+        <div className="prodSwitch" role="group" aria-label="Which store">
+          {STORE_TABS.map((t) => (
+            <button key={t.id} type="button" className={'prodTab' + (store === t.id ? ' on' : '') + (t.id === 'amazon' ? ' amz' : '')} aria-pressed={store === t.id} onClick={() => setStore(t.id)}>{t.label}</button>
+          ))}
         </div>
       </div>
 
@@ -47,7 +57,7 @@ export default function TopProducts({ query }: { query: ReportQuery }) {
         <>
           <ol className="prodRow">
             {res.products.map((p, i) => (
-              <li key={p.name} className="prod" style={{ animationDelay: `${Math.min(i, 9) * 30}ms` }}>
+              <li key={store + p.name} className="prod" style={{ animationDelay: `${Math.min(i, 9) * 30}ms` }}>
                 <span className={'prodImg' + (p.image ? ' photo' : '')} style={{ background: p.image ? '#fff' : TINTS[i % TINTS.length] }} aria-hidden="true">
                   {p.image
                     // eslint-disable-next-line @next/next/no-img-element

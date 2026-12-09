@@ -67,6 +67,25 @@ test('Google Trends: 12 months for the keyword, busiest week highlighted, number
   expect(await serious(page)).toEqual([]);
 });
 
+test('Top 10 products: Amazon.in switch loads Amazon results', async ({ page }) => {
+  const seen: string[] = [];
+  await page.route('**/api/report/products?*', (r) => {
+    const amz = new URL(r.request().url()).searchParams.get('store') === 'amazon';
+    seen.push(amz ? 'amazon' : 'all');
+    return r.fulfill({ json: amz ? { ...PRODUCTS, products: PRODUCTS.products.map((p) => ({ ...p, name: 'Amazon ' + p.name, why: 'Best seller · 4.1★' })) } : PRODUCTS });
+  });
+  await page.goto('/report?q=socks');
+  const box = page.locator('#products');
+  await expect(box.locator('.prod').first()).toContainText('Cotton Ankle Socks Pack 1');
+  await box.getByRole('button', { name: 'Amazon.in' }).click();
+  await expect(box.getByRole('button', { name: 'Amazon.in' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(box.locator('.prod').first()).toContainText('Amazon Cotton Ankle Socks Pack 1');
+  await expect(box).toContainText('Top results on Amazon.in');
+  expect(seen).toContain('amazon');
+  expect(seen[0]).toBe('all');
+  expect(await serious(page)).toEqual([]);
+});
+
 test('Generate content writes a researched draft with sources and tables', async ({ page }) => {
   await page.route('**/api/studio/draft', async (r) => {
     const b = r.request().postDataJSON();

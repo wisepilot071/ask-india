@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanProducts, shoppingProducts } from '@/lib/report/products';
+import { amazonProducts, cleanProducts, shoppingProducts } from '@/lib/report/products';
 import { mdToHtml } from '@/lib/markdown';
 import { parseTimeline, trendsGeo } from '@/lib/report/trends';
 
@@ -56,6 +56,19 @@ describe('Google Trends timeline', () => {
   it('maps cities to their state', () => {
     expect(trendsGeo('Mumbai')).toEqual(['IN-MH', 'Maharashtra']);
     expect(trendsGeo('All India')).toEqual(['IN', 'India']);
+  });
+});
+
+describe('amazonProducts', () => {
+  it('skips sponsored, keeps photo, price, badge, rating and monthly buys; links only to amazon.in', () => {
+    const out = amazonProducts({ organic_results: [
+      { sponsored: true, title: 'Ad earbuds', asin: 'A0' },
+      { title: 'boAt Airdopes 141', asin: 'B1', extracted_price: 1099, rating: 4.1, reviews: 412345, badges: ['Best seller'], bought_last_month: '10K+ bought in past month', link_clean: 'https://www.amazon.in/dp/B1/', thumbnail: 'https://m.media-amazon.com/images/I/x.jpg' },
+      { title: 'Odd link earbuds', asin: 'B2', link: 'https://evil.example/x' },
+    ] });
+    expect(out).toHaveLength(2);
+    expect(out[0]).toMatchObject({ rank: 1, price: '₹1,099', store: 'Amazon.in', why: 'Best seller · 4.1★ from 4,12,345 ratings · 10K+ bought in past month', link: { url: 'https://www.amazon.in/dp/B1/' }, image: 'https://m.media-amazon.com/images/I/x.jpg' });
+    expect(out[1].link.url).toBe('https://www.amazon.in/s?k=Odd%20link%20earbuds');
   });
 });
 

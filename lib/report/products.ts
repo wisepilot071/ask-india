@@ -109,6 +109,53 @@ async function shopping(q: ReportQuery): Promise<ProductsResult> {
   return { status: 'ok', products, sources: [{ title: 'Google Shopping India', url: g.url }], generatedAt: new Date().toISOString(), model: 'Google Shopping', query: q };
 }
 
+/** Amazon.in search results (via SerpApi): photo, price, rating, badges and "bought in past month". Sponsored listings are skipped. */
+export function amazonProducts(raw: unknown): Product[] {
+  const list = (raw as { organic_results?: Record<string, unknown>[] })?.organic_results;
+  if (!Array.isArray(list)) return [];
+  const seen = new Set<string>();
+  const out: Product[] = [];
+  for (const r of list) {
+    if (r?.sponsored) continue;
+    const name = clean(r?.title, 140);
+    const asin = clean(r?.asin, 20);
+    if (name.length < 3 || seen.has(asin || name.toLowerCase())) continue;
+    seen.add(asin || name.toLowerCase());
+    const price = typeof r?.extracted_price === 'number' ? `₹${r.extracted_price.toLocaleString('en-IN')}` : null;
+    const rating = typeof r?.rating === 'number' ? r.rating : null;
+    const reviews = typeof r?.reviews === 'number' ? r.reviews : null;
+    const badges = Array.isArray(r?.badges) ? (r.badges as unknown[]).map((b) => clean(b, 40)).filter(Boolean) : [];
+    const why = [badges[0], rating ? `${rating}★${reviews ? ` from ${reviews.toLocaleString('en-IN')} ratings` : ''}` : '', clean(r?.bought_last_month, 60)].filter(Boolean).join(' · ');
+    const url = https(r?.link_clean) || https(r?.link);
+    out.push({
+      rank: out.length + 1, name, brand: '', price, store: 'Amazon.in', why,
+      link: url && /^https:\/\/www\.amazon\.in\//.test(url) ? { label: 'Amazon.in', url } : { label: 'Amazon.in', url: `https://www.amazon.in/s?k=${encodeURIComponent(name)}` },
+      image: https(r?.thumbnail),
+    });
+    if (out.length === 10) break;
+  }
+  return out;
+}
+
+async function amazon(q: ReportQuery): Promise<ProductsResult> {
+  const u = new URLSearchParams({ engine: 'amazon', amazon_domain: 'amazon.in', k: q.q, api_key: process.env.SERPAPI_API_KEY! });
+  const res = await fetch('https://serpapi.com/search.json?' + u, { signal: AbortSignal.timeout(25000), cache: 'no-store' });
+  if (!res.ok) throw new Error('amazon ' + res.status);
+  const products = amazonProducts(await res.json());
+  return { status: products.length ? 'ok' : 'empty', products, sources: [{ title: 'Amazon.in', url: `https://www.amazon.in/s?k=${encodeURIComponent(q.q)}` }], generatedAt: new Date().toISOString(), model: 'Amazon.in', query: q };
+}
+
+/** Top 10 on Amazon.in for the keyword; kept for a day. */
+export async function amazonTop(q: ReportQuery): Promise<ProductsResult> {
+  const base = { products: [], sources: [], generatedAt: new Date().toISOString(), model: null, query: q };
+  if (!process.env.SERPAPI_API_KEY) return { ...base, status: 'not_connected', message: 'Amazon.in results are not connected yet.' };
+  try {
+    return await unstable_cache(() => amazon(q), ['askindia-products-amazon-v1', q.q.toLowerCase()], { revalidate: 86400, tags: ['products'] })();
+  } catch {
+    return { ...base, status: 'error', message: 'Amazon.in did not answer. Try again in a minute.' };
+  }
+}
+
 /** When live web search is unavailable: well-known products sold in India for the keyword, without prices
  *  (a price we did not see on a store page today is never shown). Each links to a store search. */
 async function known(q: ReportQuery): Promise<ProductsResult> {
