@@ -28,6 +28,7 @@ function highlight(text: string): ReactNode[] {
 export default function PainPoints({ query }: { query: ReportQuery }) {
   const [res, setRes] = useState<Res | 'loading'>('loading');
   const [seen, setSeen] = useState(false);
+  const [more, setMore] = useState(false);
   const box = useRef<HTMLElement>(null);
 
   const load = useCallback(async () => {
@@ -41,7 +42,7 @@ export default function PainPoints({ query }: { query: ReportQuery }) {
       setRes({ status: 'error', message: (e as Error).message, topics: [], complaints: [], products: [], fetchedAt: '' });
     }
   }, [query.q, query.region]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); setMore(false); }, [load]);
   useEffect(() => {
     const el = box.current; if (!el) return;
     if (!('IntersectionObserver' in window)) { setSeen(true); return; }
@@ -51,6 +52,7 @@ export default function PainPoints({ query }: { query: ReportQuery }) {
 
   if (res !== 'loading' && res.status === 'not_connected') return null;
   const ok = res !== 'loading' && res.status === 'ok' ? res : null;
+  // The quotes animate in each time they are opened.
   const maxNeg = ok?.topics[0]?.negative || 1;
 
   return (
@@ -82,18 +84,23 @@ export default function PainPoints({ query }: { query: ReportQuery }) {
           )}
 
           {ok.complaints.length > 0 && (
-            <>
+            <button type="button" className="painMore" aria-expanded={more} aria-controls="painQuotes" onClick={() => setMore((m) => !m)}>
+              {more ? 'Hide what buyers said' : `View more: top ${ok.complaints.length} complaints in buyers’ words`} <span aria-hidden="true">{more ? '▴' : '▾'}</span>
+            </button>
+          )}
+          {ok.complaints.length > 0 && more && (
+            <div id="painQuotes" className="painQuotes">
               <h3 className="painListH">Top {ok.complaints.length} pain points in buyers’ words</h3>
               <ol className="painList">
                 {ok.complaints.map((c, i) => (
-                  <li key={c.rank} style={{ transitionDelay: `${i * 80}ms` }}>
+                  <li key={c.rank} style={{ animationDelay: `${i * 70}ms` }}>
                     <span className="painRank" aria-hidden="true">{c.rank}</span>
                     <div>
                       <p className="painTags">
                         <span className="painTag">{c.topic}</span>
                         {c.stars != null && <span className="painStars" aria-label={`${c.stars} out of 5 stars`}>{'★'.repeat(c.stars)}<s>{'★'.repeat(5 - c.stars)}</s></span>}
                       </p>
-                      <blockquote>“{seen ? highlight(c.text) : c.text}”</blockquote>
+                      <blockquote>“{highlight(c.text)}”</blockquote>
                       <p className="painFrom">
                         On <a href={c.productLink} target="_blank" rel="noopener noreferrer nofollow">{c.product}</a>
                         {c.date ? ` · ${c.date}` : ''}
@@ -103,7 +110,7 @@ export default function PainPoints({ query }: { query: ReportQuery }) {
                   </li>
                 ))}
               </ol>
-            </>
+            </div>
           )}
         </>
       )}

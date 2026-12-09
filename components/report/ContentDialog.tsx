@@ -9,7 +9,7 @@ type Draft = { title: string; metaDescription: string; slug: string; outline: st
 const LENGTHS = [{ label: 'Short (about 400 words)', v: 400 }, { label: 'Medium (about 900 words)', v: 900 }, { label: 'Long (about 1,500 words)', v: 1500 }];
 
 /** Writes a first draft that answers one question from the report. The draft marks facts to check with [check: …]. */
-export default function ContentDialog({ question, related, onClose }: { question: string | null; related: string[]; onClose: () => void }) {
+export default function ContentDialog({ question, topic, related, onClose }: { question: string | null; topic?: string; related: string[]; onClose: () => void }) {
   const [format, setFormat] = useState(STUDIO_FORMATS[0]);
   const [tone, setTone] = useState(STUDIO_TONES[2]);
   const [language, setLanguage] = useState(STUDIO_LANGUAGES[0]);
@@ -27,7 +27,7 @@ export default function ContentDialog({ question, related, onClose }: { question
     if (!question) return;
     setBusy(true); setErr(''); setDraft(null);
     try {
-      const r = await fetch('/api/studio/draft', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, format, tone, language, words, audience, related: related.slice(0, 12) }) });
+      const r = await fetch('/api/studio/draft', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, topic, format, tone, language, words, audience, related: related.slice(0, 12) }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || 'The writer could not finish. Try again.');
       setDraft(j.draft);

@@ -570,6 +570,10 @@
 .painSkel{display:grid;gap:10px}
 .painSkel span{height:64px;border-radius:14px;background:linear-gradient(90deg,#F7E3DE,#FFF1EC,#F7E3DE);background-size:200% 100%;animation:trendShimmer 1.4s linear infinite}
 .painTopics{background:#fff;border:1px solid #F3D5CC;border-radius:16px;padding:14px 16px;margin-bottom:var(--s3)}
+.painMore{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid #E5533D;background:#fff;color:#8C1D18;font:700 15px var(--sans);cursor:pointer;transition:background var(--t-press) var(--ease),color var(--t-press) var(--ease)}
+.painMore:hover{background:#B3261E;border-color:#B3261E;color:#fff}
+.painMore:focus-visible{outline:3px solid #B3261E;outline-offset:2px}
+.painQuotes{margin-top:var(--s3)}
 .painTopics ol{list-style:none;margin:0;padding:0;display:grid;gap:9px}
 .painTopics li{display:grid;grid-template-columns:150px minmax(0,1fr) 190px;gap:12px;align-items:center;font-size:14.5px}
 .painTopic{font-weight:700;color:var(--ink)}
@@ -581,11 +585,12 @@
 .painListH{margin-top:4px}
 .painList{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .painList li{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#fff;border:1px solid #F3D5CC;border-left:5px solid #E5533D;box-shadow:0 2px 0 #E5533D14;opacity:0;transform:translateX(-14px);transition:opacity .5s var(--ease),transform .5s var(--ease),box-shadow var(--t-press) var(--ease)}
-.pain.seen .painList li{opacity:1;transform:none}
+.painQuotes .painList li{opacity:1;transform:none;animation:painIn .5s var(--ease) both}
+@keyframes painIn{from{opacity:0;transform:translateX(-14px)}}
 .painList li:hover{box-shadow:0 10px 24px #B3261E22}
 .painList li:nth-child(-n+3){border-left-color:#B3261E;background:linear-gradient(90deg,#FFF0EC,#fff 40%)}
 .painRank{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#E5533D;color:#fff;font:800 15px var(--sans);box-shadow:0 0 0 0 #E5533D66}
-.pain.seen .painList li:nth-child(-n+3) .painRank{background:#B3261E;animation:trendBeat 1.8s ease-out infinite}
+.painList li:nth-child(-n+3) .painRank{background:#B3261E;animation:trendBeat 1.8s ease-out infinite}
 .painTags{margin:0 0 6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .painTag{font:700 12px var(--sans);padding:3px 9px;border-radius:999px;background:#FDE4DD;color:#8C1D18}
 .painStars{color:#E07B00;font-size:14px;letter-spacing:1px}
@@ -596,3 +601,18 @@
 .painFrom{margin:8px 0 0;font-size:13px;color:var(--ink-2)}
 .painFrom a{color:#8C1D18}
 @media(max-width:860px){.painList{grid-template-columns:minmax(0,1fr)}.painTopics li{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.painBar{grid-column:1/-1;grid-row:2}}
+
+/* Rank finder in Top 10 products (Amazon.in) */
+.rankFind{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0 0 var(--s3);padding:12px 14px;border-radius:14px;background:#14213D;color:#E4E9F3}
+.rankFind label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:600 14px var(--sans)}
+.rankFind input{min-width:min(280px,100%);min-height:40px;border-radius:999px;border:1px solid #ffffff40;background:#0E1830;color:#fff;padding:0 16px;font:15px var(--sans)}
+.rankFind input::placeholder{color:#8F9BB3}
+.rankFind input:focus{outline:3px solid #FFB347;outline-offset:2px}
+.rankFind p{margin:0;font-size:14px;color:#C9D3E6}
+.prod.hit{box-shadow:0 0 0 3px #FFB347,0 0 22px #FFB347aa;animation:amzHit 1.2s ease-in-out infinite alternate;border-radius:16px}
+.prod.dim{filter:grayscale(1);opacity:.45}
+.prodImg em{position:absolute;bottom:6px;left:6px;font:700 11px var(--sans);font-style:normal;background:#232F3E;color:#fff;border-radius:999px;padding:2px 7px}
+
+/* Keyword map (source sunburst), always shown */
+.kwMap{margin:0 auto var(--s4);padding:clamp(16px,2.6vw,28px);border-radius:22px;background:var(--surface);border:1px solid var(--line);animation:riseIn var(--t-in) var(--ease) both}
+.kwMap .secHead{margin-bottom:var(--s2)}

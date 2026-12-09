@@ -1,9 +1,10 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReportQuery } from '@/lib/report/types';
 
-type Product = { rank: number; name: string; brand: string; price: string | null; store: string; why: string; link: { label: string; url: string }; image?: string | null };
-type Result = { status: 'ok' | 'empty' | 'error' | 'not_connected'; message?: string; products: Product[]; sources: { title: string; url: string }[]; generatedAt: string; model: string | null };
+type Product = { rank: number; name: string; brand: string; price: string | null; store: string; why: string; link: { label: string; url: string }; image?: string | null; asin?: string; pos?: number };
+type PageItem = { pos: number; asin: string; title: string; sponsored: boolean };
+type Result = { status: 'ok' | 'empty' | 'error' | 'not_connected'; message?: string; products: Product[]; sources: { title: string; url: string }[]; generatedAt: string; model: string | null; page?: PageItem[] };
 
 const TINTS = ['#E3EEE7', '#F6E3DC', '#F4E9C8', '#E2E8F4', '#EDE3F1'];
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -15,6 +16,7 @@ const STORE_TABS: { id: Store; label: string }[] = [{ id: 'all', label: 'All sto
 export default function TopProducts({ query }: { query: ReportQuery }) {
   const [store, setStore] = useState<Store>('all');
   const [res, setRes] = useState<Result | 'loading'>('loading');
+  const [find, setFind] = useState('');
   const load = useCallback(async () => {
     setRes('loading');
     try {
@@ -29,6 +31,16 @@ export default function TopProducts({ query }: { query: ReportQuery }) {
     }
   }, [query.q, query.region, store]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { setFind(''); }, [query.q, store]);
+
+  // Rank finder (Amazon.in): matches a brand, words from the product name, or an ASIN against Amazon's page 1.
+  const hits = useMemo(() => {
+    const t = find.trim().toLowerCase();
+    if (res === 'loading' || !res.page || t.length < 2) return null;
+    const words = t.split(/\s+/);
+    return res.page.filter((i) => i.asin.toLowerCase() === t || words.every((w) => i.title.toLowerCase().includes(w)));
+  }, [find, res]);
+  const hitAsins = new Set(hits?.map((h) => h.asin) || []);
 
   return (
     <section className="prodCard" aria-labelledby="prodH" id="products" aria-busy={res === 'loading'}>
@@ -55,15 +67,29 @@ export default function TopProducts({ query }: { query: ReportQuery }) {
       {res !== 'loading' && res.status === 'empty' && <p className="note pad">No products came up for this topic. It may not be something people buy.</p>}
       {res !== 'loading' && res.status === 'ok' && (
         <>
+          {store === 'amazon' && res.page && (
+            <div className="rankFind">
+              <label>
+                <span>Find your product’s rank on Amazon.in</span>
+                <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Brand, product name or ASIN" />
+              </label>
+              <p aria-live="polite">
+                {hits == null ? 'Type a brand, words from your product name, or its ASIN.'
+                  : hits.length ? `Found at ${hits.slice(0, 6).map((h) => `#${h.pos}${h.sponsored ? ' (ad)' : ''}`).join(', ')} of ${res.page.length} on Amazon.in page 1${hits.some((h) => !h.sponsored && res.products.some((p) => p.asin === h.asin)) ? '' : ', outside the top 10 below'}.`
+                    : `Not on Amazon.in page 1 for “${query.q}” today (${res.page.length} listings checked).`}
+              </p>
+            </div>
+          )}
           <ol className="prodRow">
             {res.products.map((p, i) => (
-              <li key={store + p.name} className="prod" style={{ animationDelay: `${Math.min(i, 9) * 30}ms` }}>
+              <li key={store + p.name} className={'prod' + (hits && p.asin ? (hitAsins.has(p.asin) ? ' hit' : ' dim') : '')} style={{ animationDelay: `${Math.min(i, 9) * 30}ms` }}>
                 <span className={'prodImg' + (p.image ? ' photo' : '')} style={{ background: p.image ? '#fff' : TINTS[i % TINTS.length] }} aria-hidden="true">
                   {p.image
                     // eslint-disable-next-line @next/next/no-img-element
                     ? <img src={p.image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
                     : <b>{(p.brand || p.name).slice(0, 1).toUpperCase()}</b>}
                   <i>#{p.rank}</i>
+                  {p.pos && p.pos !== p.rank && <em title="Position on Amazon.in page 1, ads included">Amazon #{p.pos}</em>}
                 </span>
                 <span className="prodRank sr">Rank {p.rank}</span>
                 <a className="prodName" href={p.link.url} target="_blank" rel="noopener noreferrer nofollow" title={p.name}>{p.name}<span className="sr"> ({p.link.label}, opens in a new tab)</span></a>

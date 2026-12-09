@@ -24,7 +24,7 @@ import PainPoints from './PainPoints';
 import { rememberSearch } from '../RecentSearches';
 
 type Tab = 'all' | 'search' | 'social' | 'shopping' | 'ai';
-type View = 'list' | 'table' | 'wheel' | 'map';
+type View = 'list' | 'table' | 'wheel';
 type Load = Section | 'loading';
 
 const TABS: { id: Tab; label: string }[] = [
@@ -38,10 +38,9 @@ const TAB_SOURCES: Record<Exclude<Tab, 'all' | 'ai'>, SourceId[]> = {
 const SOURCE_SECTION: Partial<Record<SourceId, SectionKind>> = {
   google: 'google', bing: 'bing', duckduckgo: 'ddg', youtube: 'youtube', google_shopping: 'shop', amazon: 'amazon', gemini: 'ai',
 };
-const SECTION_NAME: Record<SectionKind, string> = { google: 'Google', youtube: 'YouTube', shop: 'Google Shopping', bing: 'Bing', ddg: 'DuckDuckGo', amazon: 'Amazon India', ai: 'AI prompts' };
 const INTENTS: Intent4[] = ['informational', 'commercial', 'navigational', 'transactional'];
 const GROUP_ORDER: ModGroup[] = ['questions', 'prepositions', 'comparisons', 'alphabet', 'related'];
-const VIEWS: { id: View; label: string }[] = [{ id: 'list', label: 'List' }, { id: 'table', label: 'Table' }, { id: 'wheel', label: 'Topic wheel' }, { id: 'map', label: 'Source map' }];
+const VIEWS: { id: View; label: string }[] = [{ id: 'list', label: 'List' }, { id: 'table', label: 'Table' }, { id: 'wheel', label: 'Topic wheel' }];
 const FIRST = 10;
 const PER_PAGE = [20, 50, 100];
 
@@ -391,6 +390,17 @@ export default function Report({ query }: { query: ReportQuery }) {
         </div>
       )}
 
+      {(mapIdeas.length > 0 || visiblePrompts.length > 0) && (
+        <section className="kwMap" aria-labelledby="kwMapH">
+          <div className="secHead">
+            <h2 id="kwMapH">Keyword map</h2>
+            <p className="note">Everything people search about “{query.q}”, grouped by where it was searched. Tap a slice to open it.</p>
+          </div>
+          <SourceSunburst topic={query.q} ideas={mapIdeas} prompts={visiblePrompts}
+            onPickIdea={openIdea} onPickPrompt={(t) => setWriteQ(t)} onPickGroup={(g: MapGroup) => { chooseTab(g === 'ai' ? 'ai' : g); document.getElementById('tabpanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
+        </section>
+      )}
+
       <div className="bench">
         <div className="benchMain">
           <div className="tabStrip">
@@ -446,9 +456,7 @@ export default function Report({ query }: { query: ReportQuery }) {
 
                 <div className="viewBody" key={view}>
                   {view === 'wheel' && <TopicWheel ideas={wheelIdeas} group={group} onGroup={setGroup} topic={query.q} />}
-                  {view === 'map' && <SourceSunburst topic={query.q} ideas={mapIdeas} prompts={visiblePrompts}
-                    onPickIdea={openIdea} onPickPrompt={(t) => setWriteQ(t)} onPickGroup={(g: MapGroup) => { chooseTab(g === 'ai' ? 'ai' : g); }} />}
-                  {view === 'map' ? null : view === 'table' ? (
+                  {view === 'table' ? (
                     <div className="scroll">
                       <table className="ideaTable">
                         <caption className="sr">Search suggestions for {query.q}</caption>
@@ -489,7 +497,7 @@ export default function Report({ query }: { query: ReportQuery }) {
                   {!visibleIdeas.length && !tabLoading(tab) && (ideas.some((i) => inTab(i, tab))
                     ? <p className="note pad">Nothing matches these filters. <button type="button" className="lnk" onClick={() => { setGroup('all'); setIntent('all'); setText(''); setSrc('all'); }}>Clear filters</button></p>
                     : <p className="note pad">No search suggestions could be loaded here right now. Nothing has been filled in.</p>)}
-                  {view !== 'wheel' && view !== 'map' && visibleIdeas.length > FIRST && (
+                  {view !== 'wheel' && visibleIdeas.length > FIRST && (
                     <div className="pager">
                       {!paged ? (
                         <>
@@ -536,21 +544,6 @@ export default function Report({ query }: { query: ReportQuery }) {
 
       <WikiCard topic={query.q} lang={query.lang} />
 
-      <section className="prov" aria-labelledby="provH">
-        <h2 id="provH">Where this data comes from</h2>
-        <ul>
-          {done.map((s) => (
-            <li key={s.kind}>
-              <b>{SECTION_NAME[s.kind]}</b>
-              {s.status === 'ok' || s.status === 'empty'
-                ? <> — {s.provider}: {s.method}. Place asked: {s.locationRequested}; place used: {s.locationApplied || 'not reported'}. Fetched {day(s.fetchedAt)}{s.status === 'empty' ? '. Returned nothing.' : '.'}</>
-                : <> — {s.status === 'not_connected' ? 'not connected' : 'not available'}{s.message ? `: ${s.message}` : ''} {s.status !== 'not_connected' && <button type="button" className="lnk" onClick={() => load(s.kind)}>Try again</button>}</>}
-            </li>
-          ))}
-          <li><b>TikTok, Instagram, ChatGPT</b> — not available yet.</li>
-        </ul>
-        <p className="note">Suggestions are what each search box offers as people type; they show what is commonly searched, not how often. Intent labels are guessed from wording. Ask India shows no search volumes, so nothing here is an estimate.</p>
-      </section>
 
       <dialog ref={sheet} className="sheet" aria-labelledby="sheetH" onClick={(e) => { if (e.target === sheet.current) sheet.current?.close(); }}>
         <div className="sheetIn">
@@ -567,7 +560,7 @@ export default function Report({ query }: { query: ReportQuery }) {
         <DetailPanel idea={selected} section={secOf(selected.source)} seed={query.q} origin={originFor(selected)} returnTo={opener.current}
           onClose={() => setPanelOpen(false)} onWrite={setWriteQ} />
       )}
-      <ContentDialog question={writeQ} related={related} onClose={() => setWriteQ(null)} />
+      <ContentDialog question={writeQ} topic={query.q} related={related} onClose={() => setWriteQ(null)} />
     </main>
   );
 }

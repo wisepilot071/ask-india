@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReportQuery } from '@/lib/report/types';
 
 type Item = {
@@ -59,7 +59,6 @@ function Gauge({ score, level, run }: { score: number; level: string; run: boole
 /** Amazon.in for the keyword: who holds page 1, what it costs, how much it sells and how hard it is to get in. */
 export default function AmazonSnapshot({ query }: { query: ReportQuery }) {
   const [res, setRes] = useState<Res | 'loading'>('loading');
-  const [find, setFind] = useState('');
   const [seen, setSeen] = useState(false);
   const box = useRef<HTMLElement>(null);
 
@@ -74,7 +73,7 @@ export default function AmazonSnapshot({ query }: { query: ReportQuery }) {
       setRes({ status: 'error', message: (e as Error).message, items: [], insights: null, read: null, fetchedAt: '' });
     }
   }, [query.q, query.region]);
-  useEffect(() => { load(); setFind(''); }, [load]);
+  useEffect(() => { load(); }, [load]);
   // Animations start when the section scrolls into view.
   useEffect(() => {
     const el = box.current; if (!el) return;
@@ -86,11 +85,6 @@ export default function AmazonSnapshot({ query }: { query: ReportQuery }) {
   const ok = res !== 'loading' && res.status === 'ok' && res.insights ? res : null;
   const s = ok?.insights;
   const demand = useCountUp(s?.boughtTotal || 0, seen && !!s);
-  const hits = useMemo(() => {
-    const t = find.trim().toLowerCase();
-    if (!ok || t.length < 2) return null;
-    return ok.items.filter((i) => i.asin.toLowerCase() === t || i.title.toLowerCase().includes(t));
-  }, [find, ok]);
 
   if (res !== 'loading' && res.status === 'not_connected') return null;
   const maxBucket = s?.price ? Math.max(...s.price.buckets.map((b) => b.count)) : 1;
@@ -158,42 +152,6 @@ export default function AmazonSnapshot({ query }: { query: ReportQuery }) {
             <li><b>{s.avgRating ?? '—'}★</b> average rating</li>
             <li><b>{s.adShare}%</b> sponsored listings</li>
           </ul>
-
-          <div className="amzTile amzShelfBox">
-            <div className="amzRow">
-              <h3>Page 1, in order</h3>
-              <label className="amzFind">
-                <span>Find your product’s rank</span>
-                <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Brand, product name or ASIN" />
-              </label>
-            </div>
-            <p className="amzFindOut" aria-live="polite">
-              {hits == null ? 'Type a brand, a word from your product name, or its ASIN to see where it sits.'
-                : hits.length ? `Found at ${hits.map((h) => `#${h.pos}${h.sponsored ? ' (ad)' : ''}`).join(', ')} of ${ok.items.length} on page 1.`
-                  : `Not on page 1 for “${query.q}” today (${ok.items.length} listings checked).`}
-            </p>
-            <ol className="amzShelf">
-              {ok.items.map((i, k) => {
-                const hit = hits?.some((h) => h.pos === i.pos);
-                const best = i.badges.some((b) => /best ?seller|choice/i.test(b));
-                return (
-                  <li key={i.asin || i.pos} className={(i.sponsored ? 'ad ' : '') + (hit ? 'hit ' : '') + (hits && !hit ? 'dim ' : '') + (best ? 'best' : '')} style={{ transitionDelay: `${Math.min(k, 24) * 25}ms` }}>
-                    <a href={i.link} target="_blank" rel="noopener noreferrer nofollow" title={i.title}>
-                      <span className="amzPos">#{i.pos}</span>
-                      {i.image
-                        // eslint-disable-next-line @next/next/no-img-element
-                        ? <img src={i.image} alt="" loading="lazy" referrerPolicy="no-referrer" />
-                        : <span className="amzNoImg" aria-hidden="true">{i.brand.slice(0, 1)}</span>}
-                      {i.sponsored && <span className="amzAd">Ad</span>}
-                      {best && <span className="amzStar" aria-hidden="true">★</span>}
-                      <span className="amzShelfTxt">{i.price != null ? rupee(i.price) : ''}{i.rating ? ` · ${i.rating}★` : ''}</span>
-                      <span className="sr">{i.title}{i.sponsored ? ', sponsored' : ''} (opens Amazon.in)</span>
-                    </a>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
 
           {ok.read && (
             <div className="amzRead">

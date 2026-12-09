@@ -7,11 +7,15 @@ import { amazonItems, amazonPage, type AmazonItem } from './amazon';
 export type Product = {
   rank: number; name: string; brand: string; price: string | null; store: string; why: string;
   link: { label: string; url: string }; image?: string | null;
+  /** Amazon.in only: product id and position on Amazon's page 1. */
+  asin?: string; pos?: number;
 };
 export type ProductsResult = {
   status: 'ok' | 'empty' | 'error' | 'not_connected';
   message?: string; products: Product[]; sources: { title: string; url: string }[];
   generatedAt: string; model: string | null; query: ReportQuery;
+  /** Amazon.in only: every listing on page 1 in order, for the rank finder. */
+  page?: { pos: number; asin: string; title: string; sponsored: boolean }[];
 };
 
 /** Store searches we can link to safely. The model's own URLs are never used: they can be made up. */
@@ -115,7 +119,7 @@ export function amazonToProducts(items: AmazonItem[]): Product[] {
   return items.filter((i) => !i.sponsored).slice(0, 10).map((i, k) => ({
     rank: k + 1, name: i.title.slice(0, 140), brand: '', price: i.price != null ? `₹${i.price.toLocaleString('en-IN')}` : null, store: 'Amazon.in',
     why: [i.badges[0], i.rating ? `${i.rating}★${i.reviews ? ` from ${i.reviews.toLocaleString('en-IN')} ratings` : ''}` : '', i.boughtLabel].filter(Boolean).join(' · '),
-    link: { label: 'Amazon.in', url: i.link }, image: i.image,
+    link: { label: 'Amazon.in', url: i.link }, image: i.image, asin: i.asin, pos: i.pos,
   }));
 }
 export const amazonProducts = (raw: unknown) => amazonToProducts(amazonItems(raw));
@@ -127,7 +131,8 @@ export async function amazonTop(q: ReportQuery): Promise<ProductsResult> {
   try {
     const { items, fetchedAt } = await amazonPage(q.q);
     const products = amazonToProducts(items);
-    return { status: products.length ? 'ok' : 'empty', products, sources: [{ title: 'Amazon.in', url: `https://www.amazon.in/s?k=${encodeURIComponent(q.q)}` }], generatedAt: fetchedAt, model: 'Amazon.in', query: q };
+    const page = items.map((i) => ({ pos: i.pos, asin: i.asin, title: i.title, sponsored: i.sponsored }));
+    return { status: products.length ? 'ok' : 'empty', products, sources: [{ title: 'Amazon.in', url: `https://www.amazon.in/s?k=${encodeURIComponent(q.q)}` }], generatedAt: fetchedAt, model: 'Amazon.in', query: q, page };
   } catch {
     return { ...base, status: 'error', message: 'Amazon.in did not answer. Try again in a minute.' };
   }

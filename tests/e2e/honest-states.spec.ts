@@ -30,7 +30,8 @@ test('a report with no providers says so per source and shows no made-up numbers
   for (const name of ['All suggestions', 'Web', 'Video', 'Shopping', 'AI prompts']) {
     await expect(page.getByRole('tab', { name: new RegExp('^' + name) })).toContainText('0');
   }
-  await expect(page.locator('.prov')).toContainText('Google — not connected');
+  await expect(page.locator('.prov')).toHaveCount(0);
+  await expect(page.locator('.srcNotice')).toContainText('not connected');
     await expect(page.locator('.rows .row')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Search published sources instead' })).toHaveAttribute('href', '/sources?q=toys');
 });
@@ -119,7 +120,7 @@ test('home, report and sources pages have no serious accessibility violations', 
   await page.goto('/');
   expect(await seriousViolations(page)).toEqual([]);
   await page.goto('/report?q=toys');
-  await expect(page.locator('.prov')).toContainText('not connected');
+  await expect(page.getByRole('heading', { name: 'No live data for this search right now' })).toBeVisible();
   expect(await seriousViolations(page)).toEqual([]);
   await page.goto('/sources');
   expect(await seriousViolations(page)).toEqual([]);

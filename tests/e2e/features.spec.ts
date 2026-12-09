@@ -47,7 +47,7 @@ async function mock(page: Page) {
 }
 const serious = async (page: Page) =>
   (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations
-    .filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes.length}`);
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes.length} ${v.nodes.map((n) => n.target.join(" ") + " " + (n.any[0]?.message || "")).join(" | ")}`);
 
 test.beforeEach(async ({ page }) => { await mock(page); });
 
@@ -81,7 +81,7 @@ test('Google Trends: 12 months for the keyword, busiest week highlighted, number
   expect(await serious(page)).toEqual([]);
 });
 
-test('Amazon.in snapshot: gauge, demand, brands, page-1 shelf and rank finder', async ({ page }) => {
+test('Amazon.in snapshot: gauge, demand, price and brands (no product tiles)', async ({ page }) => {
   await page.goto('/report?q=socks');
   const box = page.locator('#amazon');
   await expect(box.getByRole('heading', { name: 'Who wins “socks” on Amazon.in' })).toBeVisible();
@@ -90,14 +90,7 @@ test('Amazon.in snapshot: gauge, demand, brands, page-1 shelf and rank finder', 
   await expect(box.locator('.amzBig')).toHaveText('4,000+');
   await expect(box.locator('.amzRangeTxt')).toContainText('Typical ₹349');
   await expect(box.locator('.amzLegend li')).toHaveCount(2);
-  await expect(box.locator('.amzShelf li')).toHaveCount(16);
-  await box.getByLabel('Find your product’s rank').fill('bonjour');
-  await expect(box.locator('.amzFindOut')).toHaveText('Found at #1, #4, #7, #10, #13, #16 of 16 on page 1.');
-  await expect(box.locator('.amzShelf li.hit')).toHaveCount(6);
-  await box.getByLabel('Find your product’s rank').fill('B03');
-  await expect(box.locator('.amzFindOut')).toHaveText('Found at #4 of 16 on page 1.');
-  await box.getByLabel('Find your product’s rank').fill('puma');
-  await expect(box.locator('.amzFindOut')).toContainText('Not on page 1');
+  await expect(box.locator('.amzShelf li')).toHaveCount(0);
   await expect(box.locator('.amzRead')).toContainText('Jockey leads page 1');
   expect(await serious(page)).toEqual([]);
 });
@@ -109,6 +102,11 @@ test('Pain points: biggest complaints and top 10 in buyers’ words, highlighted
   await box.scrollIntoViewIfNeeded();
   await expect(box.locator('.painTopics li')).toHaveCount(2);
   await expect(box.locator('.painTopics li').first()).toContainText('900 complaints · 45% negative');
+  await expect(box.locator('.painList li')).toHaveCount(0);
+  const more = box.getByRole('button', { name: /View more: top 10 complaints/ });
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await more.click();
+  await expect(box.getByRole('button', { name: /Hide what buyers said/ })).toHaveAttribute('aria-expanded', 'true');
   await expect(box.getByRole('heading', { name: 'Top 10 pain points in buyers’ words' })).toBeVisible();
   await expect(box.locator('.painList li')).toHaveCount(10);
   await expect(box.locator('.painList li').first().locator('mark')).toHaveText(['poor']);
@@ -122,7 +120,8 @@ test('Top 10 products: Amazon.in switch loads Amazon results', async ({ page }) 
   await page.route('**/api/report/products?*', (r) => {
     const amz = new URL(r.request().url()).searchParams.get('store') === 'amazon';
     seen.push(amz ? 'amazon' : 'all');
-    return r.fulfill({ json: amz ? { ...PRODUCTS, products: PRODUCTS.products.map((p) => ({ ...p, name: 'Amazon ' + p.name, why: 'Best seller · 4.1★' })) } : PRODUCTS });
+    return r.fulfill({ json: amz ? { ...PRODUCTS, products: PRODUCTS.products.map((p, i) => ({ ...p, name: 'Amazon ' + p.name, why: 'Best seller · 4.1★', asin: 'B0' + i, pos: i + 1 })),
+      page: [...PRODUCTS.products.map((p, i) => ({ pos: i + 1, asin: 'B0' + i, title: 'Amazon ' + p.name, sponsored: false })), { pos: 14, asin: 'BX', title: 'Puma ankle socks', sponsored: false }] } : PRODUCTS });
   });
   await page.goto('/report?q=socks');
   const box = page.locator('#products');
@@ -131,6 +130,15 @@ test('Top 10 products: Amazon.in switch loads Amazon results', async ({ page }) 
   await expect(box.getByRole('button', { name: 'Amazon.in' })).toHaveAttribute('aria-pressed', 'true');
   await expect(box.locator('.prod').first()).toContainText('Amazon Cotton Ankle Socks Pack 1');
   await expect(box).toContainText('Top results on Amazon.in');
+  await expect(box.locator('.prod')).toHaveCount(10);
+  const finder = box.getByLabel('Find your product’s rank on Amazon.in');
+  await finder.fill('B03');
+  await expect(box.locator('.rankFind p')).toHaveText('Found at #4 of 11 on Amazon.in page 1.');
+  await expect(box.locator('.prod.hit')).toHaveCount(1);
+  await finder.fill('puma');
+  await expect(box.locator('.rankFind p')).toHaveText('Found at #14 of 11 on Amazon.in page 1, outside the top 10 below.');
+  await finder.fill('nike');
+  await expect(box.locator('.rankFind p')).toContainText('Not on Amazon.in page 1');
   expect(seen).toContain('amazon');
   expect(seen).toContain('all');
   expect(await serious(page)).toEqual([]);
@@ -139,7 +147,7 @@ test('Top 10 products: Amazon.in switch loads Amazon results', async ({ page }) 
 test('Generate content writes a researched draft with sources and tables', async ({ page }) => {
   await page.route('**/api/studio/draft', async (r) => {
     const b = r.request().postDataJSON();
-    expect(b).toMatchObject({ question: 'socks idea 01', format: 'Product description', audience: 'college students' });
+    expect(b).toMatchObject({ question: 'socks idea 01', topic: 'socks', format: 'Product description', audience: 'college students' });
     await r.fulfill({ json: { draft: { title: 'Best socks for college', metaDescription: 'm', slug: 'best-socks', outline: [], markdown: 'Direct answer.\n\n| Type | Price |\n|---|---|\n| Cotton | about ₹200 |', faq: [{ q: 'Q?', a: 'A.' }], sources: [{ title: 'Store page', url: 'https://example.in/a' }], researched: true, model: 'Gemini' }, remaining: 2 } });
   });
   await page.goto('/report?q=socks');
@@ -170,8 +178,10 @@ test('top 10 products: shown automatically, ranked cards that link to the store'
   expect(await serious(page)).toEqual([]);
 });
 
-test('source map: groups in the middle, suggestions around, a keyboard list underneath', async ({ page }) => {
-  await page.goto('/report?q=socks&view=map');
+test('keyword map: always on the page, groups in the middle, suggestions around, a keyboard list underneath', async ({ page }) => {
+  await page.goto('/report?q=socks');
+  await expect(page.getByRole('heading', { name: 'Keyword map' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Where this data comes from' })).toHaveCount(0);
   await expect(page.locator('.sunSeg')).toHaveCount(12 + 2 + 1 + 1);
   await page.locator('.sunList summary', { hasText: 'Video & social' }).click();
   await page.getByRole('button', { name: 'how to fold socks' }).click();
