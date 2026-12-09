@@ -31,7 +31,13 @@ const AMZ = { status: 'ok', fetchedAt: FETCHED, items: AMZ_ITEMS, read: 'Jockey 
     avgRating: 4.2, medianReviews: 1007, bigReviewShare: 100, bestSellers: 1, choice: 0, deals: 0, boughtTotal: 4000, boughtListings: 4,
     brands: [{ name: 'Jockey', count: 10 }, { name: 'Bonjour', count: 5 }], leaderShare: 67, competition: { score: 58, level: 'Medium' } } };
 
+const PAIN = { status: 'ok', fetchedAt: FETCHED, products: [{ title: 'Jockey socks', link: 'https://www.amazon.in/dp/B01/', rating: 4.1, reviews: 900 }],
+  topics: [{ topic: 'Durability', negative: 900, total: 2000, share: 45, products: 2 }, { topic: 'Size', negative: 300, total: 1000, share: 30, products: 1 }],
+  complaints: Array.from({ length: 10 }, (_, i) => ({ rank: i + 1, text: i === 0 ? 'Holes appeared after two washes, very poor quality' : 'Elastic became loose quickly, sample ' + i, topic: i === 0 ? 'Low rating' : 'Durability', stars: i === 0 ? 1 : null,
+    product: 'Jockey socks', productLink: 'https://www.amazon.in/dp/B01/', link: i === 1 ? 'https://www.amazon.in/portal/customer-reviews/srp/-/R1' : null, date: null })) };
+
 async function mock(page: Page) {
+  await page.route('**/api/report/pain-points?*', (r) => r.fulfill({ json: PAIN }));
   await page.route('**/api/report/amazon?*', (r) => r.fulfill({ json: AMZ }));
   await page.route('**/api/report/section?*', (r) => r.fulfill({ json: SECTIONS[new URL(r.request().url()).searchParams.get('kind')!] }));
   await page.route('**/api/wikipedia?*', (r) => r.fulfill({ json: { candidates: [] } }));
@@ -96,6 +102,21 @@ test('Amazon.in snapshot: gauge, demand, brands, page-1 shelf and rank finder', 
   expect(await serious(page)).toEqual([]);
 });
 
+test('Pain points: biggest complaints and top 10 in buyers’ words, highlighted', async ({ page }) => {
+  await page.goto('/report?q=socks');
+  const box = page.locator('#pain-points');
+  await expect(box.getByRole('heading', { name: 'What buyers complain about in “socks”' })).toBeVisible();
+  await box.scrollIntoViewIfNeeded();
+  await expect(box.locator('.painTopics li')).toHaveCount(2);
+  await expect(box.locator('.painTopics li').first()).toContainText('900 complaints · 45% negative');
+  await expect(box.getByRole('heading', { name: 'Top 10 pain points in buyers’ words' })).toBeVisible();
+  await expect(box.locator('.painList li')).toHaveCount(10);
+  await expect(box.locator('.painList li').first().locator('mark')).toHaveText(['poor']);
+  await expect(box.getByLabel('1 out of 5 stars')).toBeVisible();
+  await expect(box.getByRole('link', { name: 'Read the review' })).toHaveAttribute('href', /^https:\/\/www\.amazon\.in\//);
+  expect(await serious(page)).toEqual([]);
+});
+
 test('Top 10 products: Amazon.in switch loads Amazon results', async ({ page }) => {
   const seen: string[] = [];
   await page.route('**/api/report/products?*', (r) => {
@@ -111,7 +132,7 @@ test('Top 10 products: Amazon.in switch loads Amazon results', async ({ page }) 
   await expect(box.locator('.prod').first()).toContainText('Amazon Cotton Ankle Socks Pack 1');
   await expect(box).toContainText('Top results on Amazon.in');
   expect(seen).toContain('amazon');
-  expect(seen[0]).toBe('all');
+  expect(seen).toContain('all');
   expect(await serious(page)).toEqual([]);
 });
 

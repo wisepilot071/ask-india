@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { amazonProducts, cleanProducts, shoppingProducts } from '@/lib/report/products';
 import { amazonInsights, amazonItems, brandOf, parseBought } from '@/lib/report/amazon';
+import { complaintsFrom } from '@/lib/report/complaints';
 import { mdToHtml } from '@/lib/markdown';
 import { parseTimeline, trendsGeo } from '@/lib/report/trends';
 
@@ -96,6 +97,32 @@ describe('Amazon keyword snapshot', () => {
     expect(s.price).toMatchObject({ min: 299, max: 1299, median: 999 });
     expect(s.competition.level).toMatch(/Low|Medium|High/);
     expect(amazonInsights([])).toBeNull();
+  });
+});
+
+describe('Pain points from Amazon reviews', () => {
+  const page = (title: string, neg: number) => ({ fallbackLink: 'https://www.amazon.in/s?k=x', raw: {
+    product_results: { title, link_clean: 'https://www.amazon.in/dp/' + title + '/', rating: 3.9, reviews: 100 },
+    reviews_information: {
+      summary: { insights: [
+        { title: 'Like', sentiment: 'positive', mentions: { total: 900, negative: 5 }, examples: [{ snippet: 'Not bad at all, I like it a lot really' }] },
+        { title: 'Battery life', sentiment: 'mixed', mentions: { total: 2000, negative: neg }, examples: [{ snippet: 'Battery stopped charging after two weeks of use', link: 'https://www.amazon.in/portal/customer-reviews/srp/-/R1' }, { snippet: 'Great battery, lasts all day long for me' }] },
+        { title: 'Connectivity', sentiment: 'negative', mentions: { total: 800, negative: 600 }, examples: [{ snippet: 'Keeps disconnecting from my phone every few minutes', link: 'https://evil.example/x' }] },
+      ] },
+      authors_reviews: [{ rating: 5, text: 'Superb product, worth every rupee spent' }, { rating: 1, text: 'Worst purchase, left bud died in a month' }],
+    } } });
+  it('ranks topics by complaints, keeps only negative quotes and amazon.in links', () => {
+    const r = complaintsFrom([page('A', 1000), page('B', 400)]);
+    expect(r.topics.map((t) => [t.topic, t.negative, t.products])).toEqual([['Battery life', 1400, 2], ['Connectivity', 1200, 2]]);
+    expect(r.topics[0].share).toBe(35);
+    const texts = r.complaints.map((c) => c.text);
+    expect(texts).toContain('Worst purchase, left bud died in a month');
+    expect(texts).toContain('Battery stopped charging after two weeks of use');
+    expect(texts.some((t) => /Great battery|Superb|I like it/.test(t))).toBe(false);
+    expect(new Set(texts).size).toBe(texts.length);
+    expect(r.complaints[0]).toMatchObject({ rank: 1, topic: 'Low rating', stars: 1 });
+    expect(r.complaints.find((c) => c.topic === 'Connectivity')!.link).toBeNull();
+    expect(r.products.map((p) => p.title)).toEqual(['A', 'B']);
   });
 });
 

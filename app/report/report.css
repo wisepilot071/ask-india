@@ -555,3 +555,44 @@
 .amzRead h3{margin-bottom:4px}
 .amzRead p{margin:0;color:#F4F1EA;line-height:1.55}
 @media(max-width:860px){.amzTop{grid-template-columns:minmax(0,1fr)}.amzSkel{grid-template-columns:1fr}.amzShelf{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}}
+
+/* Pain points */
+.pain{position:relative;margin:0 auto var(--s4);padding:clamp(18px,3vw,32px);border-radius:22px;background:linear-gradient(160deg,#FFF4F1 0%,#FFFDFB 55%,#FFF7EC 100%);border:1px solid #F3C9BE;overflow:hidden;isolation:isolate;animation:riseIn var(--t-in) var(--ease) both}
+.painPulse{position:absolute;z-index:-1;left:-90px;top:-90px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,#E5533D33,transparent 65%);animation:painPulse 3.2s ease-in-out infinite}
+@keyframes painPulse{0%,100%{transform:scale(.9);opacity:.7}50%{transform:scale(1.15);opacity:1}}
+.painKick{margin:0;display:inline-flex;gap:8px;align-items:center;font:700 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#B3261E}
+.painKick span{display:inline-block;animation:painShake 2.6s ease-in-out infinite}
+@keyframes painShake{0%,80%,100%{transform:rotate(0)}84%{transform:rotate(-14deg)}88%{transform:rotate(12deg)}92%{transform:rotate(-8deg)}96%{transform:rotate(5deg)}}
+.pain h2{font-size:clamp(24px,3vw,34px);font-weight:500;margin:4px 0 6px}
+.pain h3{font:700 12.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:#7A3B30;margin:0 0 10px}
+.painSub{margin:0 0 var(--s3);color:var(--ink-2);font-size:15px;max-width:760px}
+.painLink{background:none;border:0;color:#B3261E;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.painSkel{display:grid;gap:10px}
+.painSkel span{height:64px;border-radius:14px;background:linear-gradient(90deg,#F7E3DE,#FFF1EC,#F7E3DE);background-size:200% 100%;animation:trendShimmer 1.4s linear infinite}
+.painTopics{background:#fff;border:1px solid #F3D5CC;border-radius:16px;padding:14px 16px;margin-bottom:var(--s3)}
+.painTopics ol{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.painTopics li{display:grid;grid-template-columns:150px minmax(0,1fr) 190px;gap:12px;align-items:center;font-size:14.5px}
+.painTopic{font-weight:700;color:var(--ink)}
+.painBar{height:12px;border-radius:6px;background:#F7E3DE;overflow:hidden}
+.painBar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#F59E7A,#E5533D,#B3261E);transform:scaleX(0);transform-origin:left;transition:transform .9s var(--ease)}
+.pain.seen .painBar i{transform:scaleX(1)}
+.painNum{color:var(--ink-2);font-size:13.5px}
+.painNum b{color:#B3261E}
+.painListH{margin-top:4px}
+.painList{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.painList li{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#fff;border:1px solid #F3D5CC;border-left:5px solid #E5533D;box-shadow:0 2px 0 #E5533D14;opacity:0;transform:translateX(-14px);transition:opacity .5s var(--ease),transform .5s var(--ease),box-shadow var(--t-press) var(--ease)}
+.pain.seen .painList li{opacity:1;transform:none}
+.painList li:hover{box-shadow:0 10px 24px #B3261E22}
+.painList li:nth-child(-n+3){border-left-color:#B3261E;background:linear-gradient(90deg,#FFF0EC,#fff 40%)}
+.painRank{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#E5533D;color:#fff;font:800 15px var(--sans);box-shadow:0 0 0 0 #E5533D66}
+.pain.seen .painList li:nth-child(-n+3) .painRank{background:#B3261E;animation:trendBeat 1.8s ease-out infinite}
+.painTags{margin:0 0 6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.painTag{font:700 12px var(--sans);padding:3px 9px;border-radius:999px;background:#FDE4DD;color:#8C1D18}
+.painStars{color:#E07B00;font-size:14px;letter-spacing:1px}
+.painStars s{text-decoration:none;color:#D9CFC7}
+.painList blockquote{margin:0;font-size:15.5px;line-height:1.55;color:var(--ink)}
+.painList mark{color:inherit;background:linear-gradient(90deg,#FFB4A2,#FFB4A2) no-repeat 0 85%/0% 55%;padding:0 1px;border-radius:2px;font-weight:600;animation:painMark .7s var(--ease) forwards}
+@keyframes painMark{to{background-size:100% 55%}}
+.painFrom{margin:8px 0 0;font-size:13px;color:var(--ink-2)}
+.painFrom a{color:#8C1D18}
+@media(max-width:860px){.painList{grid-template-columns:minmax(0,1fr)}.painTopics li{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.painBar{grid-column:1/-1;grid-row:2}}
