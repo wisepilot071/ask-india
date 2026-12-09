@@ -19,6 +19,7 @@ import TopicWheel from './TopicWheel';
 import SourceSunburst, { type MapGroup } from './SourceSunburst';
 import TopProducts from './TopProducts';
 import TrendsCard from './TrendsCard';
+import AmazonSnapshot from './AmazonSnapshot';
 import { rememberSearch } from '../RecentSearches';
 
 type Tab = 'all' | 'search' | 'social' | 'shopping' | 'ai';
@@ -377,6 +378,7 @@ export default function Report({ query }: { query: ReportQuery }) {
       </nav>
 
       <TrendsCard query={query} />
+      <AmazonSnapshot query={query} />
       <TopProducts query={query} />
 
       {allOff && (

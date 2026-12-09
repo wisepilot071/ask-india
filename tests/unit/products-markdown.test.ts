@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { amazonProducts, cleanProducts, shoppingProducts } from '@/lib/report/products';
+import { amazonInsights, amazonItems, brandOf, parseBought } from '@/lib/report/amazon';
 import { mdToHtml } from '@/lib/markdown';
 import { parseTimeline, trendsGeo } from '@/lib/report/trends';
 
@@ -69,6 +70,32 @@ describe('amazonProducts', () => {
     expect(out).toHaveLength(2);
     expect(out[0]).toMatchObject({ rank: 1, price: '₹1,099', store: 'Amazon.in', why: 'Best seller · 4.1★ from 4,12,345 ratings · 10K+ bought in past month', link: { url: 'https://www.amazon.in/dp/B1/' }, image: 'https://m.media-amazon.com/images/I/x.jpg' });
     expect(out[1].link.url).toBe('https://www.amazon.in/s?k=Odd%20link%20earbuds');
+  });
+});
+
+describe('Amazon keyword snapshot', () => {
+  const raw = { organic_results: [
+    { title: 'boAt Airdopes 141', asin: 'A1', extracted_price: 1099, rating: 4.1, reviews: 400000, badges: ['Best seller'], bought_last_month: '10K+ bought in past month', link_clean: 'https://www.amazon.in/dp/A1/' },
+    { title: 'Noise Buds VS102', asin: 'A2', extracted_price: 1299, rating: 4.0, reviews: 90000, bought_last_month: '5K+ bought in past month' },
+    { title: 'boAt Airdopes 91', asin: 'A3', extracted_price: 899, rating: 3.9, reviews: 20000, sponsored: true },
+    { title: 'Wireless Earbuds Bluetooth 5.3', asin: 'A4', extracted_price: 299, rating: 3.5, reviews: 40, badges: ['Limited time deal'], bought_last_month: '1L+ bought in past month' },
+    { title: 'boAt Airdopes 141', asin: 'A1' },
+  ] };
+  it('parses page 1, de-duplicates, guesses brands and reads "bought" labels', () => {
+    const items = amazonItems(raw);
+    expect(items.map((i) => [i.pos, i.brand, i.sponsored])).toEqual([[1, 'boAt', false], [2, 'Noise', false], [3, 'boAt', true], [4, 'Other', false]]);
+    expect(parseBought('10K+ bought in past month')).toBe(10000);
+    expect(parseBought('1L+ bought in past month')).toBe(100000);
+    expect(parseBought('500+ bought in past month')).toBe(500);
+    expect(brandOf("Men's Cotton Socks")).toBe('Other');
+  });
+  it('sums demand, ranks brands, prices and scores competition', () => {
+    const s = amazonInsights(amazonItems(raw))!;
+    expect(s).toMatchObject({ results: 4, organic: 3, sponsored: 1, adShare: 25, boughtTotal: 115000, boughtListings: 3, bestSellers: 1, deals: 1, avgRating: 3.9 });
+    expect(s.brands).toEqual([{ name: 'boAt', count: 1 }, { name: 'Noise', count: 1 }, { name: 'Others', count: 1 }]);
+    expect(s.price).toMatchObject({ min: 299, max: 1299, median: 999 });
+    expect(s.competition.level).toMatch(/Low|Medium|High/);
+    expect(amazonInsights([])).toBeNull();
   });
 });
 

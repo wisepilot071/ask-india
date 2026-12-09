@@ -24,7 +24,15 @@ const PRODUCTS = {
 const TRENDS = { status: 'ok', geo: 'IN', geoLabel: 'India', fetchedAt: FETCHED,
   points: Array.from({ length: 53 }, (_, i) => ({ t: new Date(Date.UTC(2025, 11, 7) + i * 7 * 864e5).toISOString(), label: `week ${i + 1}`, v: i === 40 ? 100 : 30 + (i % 10), ...(i === 52 ? { partial: true } : {}) })) };
 
+const AMZ_ITEMS = Array.from({ length: 16 }, (_, i) => ({ pos: i + 1, asin: 'B0' + i, title: (i % 3 ? 'Jockey' : 'Bonjour') + ' ankle socks ' + (i + 1), brand: i % 3 ? 'Jockey' : 'Bonjour', sponsored: i === 2,
+  price: 199 + i * 20, oldPrice: null, rating: 4.2, reviews: 1000 + i, badges: i === 0 ? ['Best seller'] : [], bought: i < 4 ? 1000 : null, boughtLabel: i < 4 ? '1K+ bought in past month' : '', image: null, link: 'https://www.amazon.in/dp/B0' + i + '/' }));
+const AMZ = { status: 'ok', fetchedAt: FETCHED, items: AMZ_ITEMS, read: 'Jockey leads page 1; most socks sit near ₹350.',
+  insights: { results: 16, organic: 15, sponsored: 1, adShare: 6, price: { min: 199, median: 349, max: 499, buckets: [{ from: 199, to: 249, count: 3 }, { from: 249, to: 299, count: 3 }, { from: 299, to: 349, count: 2 }, { from: 349, to: 399, count: 3 }, { from: 399, to: 449, count: 2 }, { from: 449, to: 499, count: 3 }] },
+    avgRating: 4.2, medianReviews: 1007, bigReviewShare: 100, bestSellers: 1, choice: 0, deals: 0, boughtTotal: 4000, boughtListings: 4,
+    brands: [{ name: 'Jockey', count: 10 }, { name: 'Bonjour', count: 5 }], leaderShare: 67, competition: { score: 58, level: 'Medium' } } };
+
 async function mock(page: Page) {
+  await page.route('**/api/report/amazon?*', (r) => r.fulfill({ json: AMZ }));
   await page.route('**/api/report/section?*', (r) => r.fulfill({ json: SECTIONS[new URL(r.request().url()).searchParams.get('kind')!] }));
   await page.route('**/api/wikipedia?*', (r) => r.fulfill({ json: { candidates: [] } }));
   await page.route('https://img.example/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' }));
@@ -64,6 +72,27 @@ test('Google Trends: 12 months for the keyword, busiest week highlighted, number
   await box.getByText('See the weekly numbers').click();
   await expect(box.locator('tbody tr')).toHaveCount(53);
   await expect(box.locator('tbody tr').last()).toContainText('(so far)');
+  expect(await serious(page)).toEqual([]);
+});
+
+test('Amazon.in snapshot: gauge, demand, brands, page-1 shelf and rank finder', async ({ page }) => {
+  await page.goto('/report?q=socks');
+  const box = page.locator('#amazon');
+  await expect(box.getByRole('heading', { name: 'Who wins “socks” on Amazon.in' })).toBeVisible();
+  await box.scrollIntoViewIfNeeded();
+  await expect(box.getByRole('img', { name: 'Competition 58 out of 100: Medium' })).toBeVisible();
+  await expect(box.locator('.amzBig')).toHaveText('4,000+');
+  await expect(box.locator('.amzRangeTxt')).toContainText('Typical ₹349');
+  await expect(box.locator('.amzLegend li')).toHaveCount(2);
+  await expect(box.locator('.amzShelf li')).toHaveCount(16);
+  await box.getByLabel('Find your product’s rank').fill('bonjour');
+  await expect(box.locator('.amzFindOut')).toHaveText('Found at #1, #4, #7, #10, #13, #16 of 16 on page 1.');
+  await expect(box.locator('.amzShelf li.hit')).toHaveCount(6);
+  await box.getByLabel('Find your product’s rank').fill('B03');
+  await expect(box.locator('.amzFindOut')).toHaveText('Found at #4 of 16 on page 1.');
+  await box.getByLabel('Find your product’s rank').fill('puma');
+  await expect(box.locator('.amzFindOut')).toContainText('Not on page 1');
+  await expect(box.locator('.amzRead')).toContainText('Jockey leads page 1');
   expect(await serious(page)).toEqual([]);
 });
 
