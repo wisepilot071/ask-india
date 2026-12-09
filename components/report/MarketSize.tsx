@@ -185,7 +185,7 @@ export default function MarketSize({ query }: { query: ReportQuery }) {
   const hasDeep = markets.some(([, m]) => m!.outlook.length || m!.drivers.length || m!.risks.length || m!.others.length || m!.questions.length);
 
   return (
-    <section className={'mk' + (seen ? ' seen' : '')} id="market" aria-labelledby="mkH" ref={box} aria-busy={res === 'loading'}>
+    <section className={'mkSec' + (seen ? ' seen' : '')} id="market" aria-labelledby="mkH" ref={box} aria-busy={res === 'loading'}>
       <div className="mkOrb a" aria-hidden="true" /><div className="mkOrb b" aria-hidden="true" />
       <p className="mkKick"><span aria-hidden="true">◈</span> Market size &amp; forecast · India</p>
       <h2 id="mkH">The market behind “{query.q}”</h2>

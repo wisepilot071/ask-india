@@ -51,7 +51,7 @@ export default function TopProducts({ query }: { query: ReportQuery }) {
         </div>
         <div className="prodSwitch" role="group" aria-label="Which store">
           {STORE_TABS.map((t) => (
-            <button key={t.id} type="button" className={'prodTab' + (store === t.id ? ' on' : '') + (t.id === 'amazon' ? ' amz' : '')} aria-pressed={store === t.id} onClick={() => setStore(t.id)}>{t.label}</button>
+            <button key={t.id} type="button" className={'prodTab' + (store === t.id ? ' on' : '') + (t.id === 'amazon' ? ' amzTab' : '')} aria-pressed={store === t.id} onClick={() => setStore(t.id)}>{t.label}</button>
           ))}
         </div>
       </div>
