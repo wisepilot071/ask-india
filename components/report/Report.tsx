@@ -18,6 +18,7 @@ import SourceCompare, { sourceName } from './SourceCompare';
 import TopicWheel from './TopicWheel';
 import SourceSunburst, { type MapGroup } from './SourceSunburst';
 import TopProducts from './TopProducts';
+import TrendsCard from './TrendsCard';
 import { rememberSearch } from '../RecentSearches';
 
 type Tab = 'all' | 'search' | 'social' | 'shopping' | 'ai';
@@ -375,6 +376,7 @@ export default function Report({ query }: { query: ReportQuery }) {
         <Link href={`/sources?q=${encodeURIComponent(query.q)}`} className="entryCard"><span className="mkA" aria-hidden="true">§</span><span><b>Academic sources</b><small>Papers from OpenAlex and Crossref</small></span></Link>
       </nav>
 
+      <TrendsCard query={query} />
       <TopProducts query={query} />
 
       {allOff && (

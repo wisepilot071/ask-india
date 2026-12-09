@@ -56,7 +56,7 @@ export default function TopProducts({ query }: { query: ReportQuery }) {
                   <i>#{p.rank}</i>
                 </span>
                 <span className="prodRank sr">Rank {p.rank}</span>
-                <a className="prodName" href={p.link.url} target="_blank" rel="noopener noreferrer nofollow" title={p.name}>{p.name}<span className="sr"> (search {p.link.label}, opens in a new tab)</span></a>
+                <a className="prodName" href={p.link.url} target="_blank" rel="noopener noreferrer nofollow" title={p.name}>{p.name}<span className="sr"> ({p.link.label}, opens in a new tab)</span></a>
                 {p.brand && <span className="prodBrand">{p.brand}</span>}
                 {p.price ? <span className="prodPrice">{p.price}</span> : <a className="prodCheck" href={p.link.url} target="_blank" rel="noopener noreferrer nofollow">See today’s price<span className="sr"> for {p.name} on {p.link.label}</span> ↗</a>}
                 <span className="prodStore">{p.store}</span>

@@ -23,6 +23,6 @@ export default defineConfig({
     url: `http://localhost:${PORT}/help`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { FREE_SUGGESTIONS: '0', ANTHROPIC_API_KEY: '', GEMINI_API_KEY: '', SUPABASE_SERVICE_ROLE_KEY: '' },
+    env: { FREE_SUGGESTIONS: '0', ANTHROPIC_API_KEY: '', GEMINI_API_KEY: '', SERPAPI_API_KEY: '', SUPABASE_SERVICE_ROLE_KEY: '' },
   },
 });

@@ -436,3 +436,40 @@
 .prodCheck{color:var(--green);font-weight:600;font-size:var(--fs-sm)}
 .prodImg.photo{border:1px solid var(--line);overflow:hidden}
 .prodImg img{width:86%;height:86%;object-fit:contain}
+
+/* Google Trends card */
+.trendCard{position:relative;margin:0 auto var(--s4);padding:var(--s4);border-radius:var(--r-lg);border:1.5px solid #E9B9A6;background:linear-gradient(135deg,#FFF6EE 0%,#FDF3E1 45%,#EEF5EF 100%);overflow:hidden;animation:riseIn var(--t-in) var(--ease) both}
+.trendCard::before{content:"";position:absolute;inset:-40% -20% auto auto;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,#F2CC8F55,transparent 70%);pointer-events:none;animation:trendGlow 6s ease-in-out infinite alternate}
+@keyframes trendGlow{from{transform:translate(0,0)}to{transform:translate(-40px,30px)}}
+.trendCard h2{font-size:clamp(22px,2.6vw,28px);font-weight:500;margin:2px 0 4px;position:relative}
+.trendCard>.note{position:relative}
+.trendKick{display:inline-flex;align-items:center;gap:8px;margin:0;font:700 12px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:#A34732;position:relative}
+.trendLive{width:9px;height:9px;border-radius:50%;background:#C4572F;box-shadow:0 0 0 0 #C4572F66;animation:trendBeat 1.8s ease-out infinite}
+@keyframes trendBeat{0%{box-shadow:0 0 0 0 #C4572F66}100%{box-shadow:0 0 0 10px #C4572F00}}
+.trendStats{list-style:none;margin:var(--s3) 0 var(--s2);padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2);position:relative}
+.trendStats li{padding:10px 12px;border-radius:var(--r);display:grid;gap:2px;animation:riseIn var(--t-in) var(--ease) both}
+.trendStats li:nth-child(2){animation-delay:60ms}.trendStats li:nth-child(3){animation-delay:120ms}.trendStats li:nth-child(4){animation-delay:180ms}
+.trendStats small{font:600 12px var(--sans);color:#505B6C;text-transform:uppercase;letter-spacing:.04em}
+.trendStats b{font:600 18px var(--sans);color:#202A39}
+.ts1{background:#FBE4DA}.ts2{background:#FBF1D6}.ts3{background:#E1EAF8}.ts4{background:#E3EEE7}
+.ts2.up b,.ts4.rising b{color:#1F6B47}.ts2.down b,.ts4.falling b{color:#A3321F}
+.trendFig{margin:0;position:relative}
+.trendSvg{display:block;width:100%;height:auto;font-family:var(--sans)}
+.trendGrid{stroke:#20283914;stroke-dasharray:3 5}
+.trendAx{font-size:12px;fill:#5B6475}
+.trendPath{stroke-dasharray:1;stroke-dashoffset:1;animation:trendDraw 1.4s var(--ease) .15s forwards}
+@keyframes trendDraw{to{stroke-dashoffset:0}}
+.trendArea{opacity:0;animation:fadeIn .8s ease .9s forwards}
+.trendDot{fill:#A34732;stroke:#fff;stroke-width:2.5}
+.trendPeak{opacity:0;animation:fadeIn .4s ease 1.3s forwards}
+.trendPulse{fill:#C4572F33;transform-box:fill-box;transform-origin:center;animation:trendRing 1.8s ease-out 1.4s infinite}
+@keyframes trendRing{0%{transform:scale(.5);opacity:1}100%{transform:scale(2.2);opacity:0}}
+.trendCursor{stroke:#20283955;stroke-width:1}
+.trendTipBox{fill:#202A39}
+.trendTipTxt{fill:#fff;font:600 12.5px var(--sans)}
+.trendSkel{height:240px;border-radius:var(--r);background:linear-gradient(90deg,#F3E7D6 0%,#FBF4EA 50%,#F3E7D6 100%);background-size:200% 100%;animation:trendShimmer 1.4s linear infinite;margin-top:var(--s3)}
+@keyframes trendShimmer{to{background-position:-200% 0}}
+.trendData{margin-top:var(--s2);position:relative}
+.trendData summary{cursor:pointer;font-weight:600;color:var(--green);min-height:32px;display:flex;align-items:center}
+.trendData .scroll{max-height:260px;overflow:auto;background:var(--surface);border-radius:var(--r);margin-top:6px}
+@media(max-width:760px){.trendStats{grid-template-columns:repeat(2,minmax(0,1fr))}.trendStats b{font-size:16px}.trendCard{padding:var(--s3)}}

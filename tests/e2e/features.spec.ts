@@ -21,10 +21,14 @@ const PRODUCTS = {
   sources: [{ title: 'amazon.in', url: 'https://www.amazon.in/' }],
 };
 
+const TRENDS = { status: 'ok', geo: 'IN', geoLabel: 'India', fetchedAt: FETCHED,
+  points: Array.from({ length: 53 }, (_, i) => ({ t: new Date(Date.UTC(2025, 11, 7) + i * 7 * 864e5).toISOString(), label: `week ${i + 1}`, v: i === 40 ? 100 : 30 + (i % 10), ...(i === 52 ? { partial: true } : {}) })) };
+
 async function mock(page: Page) {
   await page.route('**/api/report/section?*', (r) => r.fulfill({ json: SECTIONS[new URL(r.request().url()).searchParams.get('kind')!] }));
   await page.route('**/api/wikipedia?*', (r) => r.fulfill({ json: { candidates: [] } }));
   await page.route('https://img.example/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' }));
+  await page.route('**/api/report/trends?*', (r) => r.fulfill({ json: TRENDS }));
   await page.route('**/api/report/products?*', (r) => r.fulfill({ json: PRODUCTS }));
 }
 const serious = async (page: Page) =>
@@ -47,6 +51,19 @@ test('results start at 10, then "View all" pages through them', async ({ page })
   // A filter starts again at page one.
   await page.getByPlaceholder('Filter words…').fill('idea 3');
   await expect(page.locator('.rows .row')).toHaveCount(6);
+  expect(await serious(page)).toEqual([]);
+});
+
+test('Google Trends: 12 months for the keyword, busiest week highlighted, numbers in a table', async ({ page }) => {
+  await page.goto('/report?q=socks');
+  const box = page.locator('#trends');
+  await expect(box.getByRole('heading', { name: 'How interest in “socks” moved' })).toBeVisible();
+  await expect(box.locator('.ts1')).toContainText('Busiest week');
+  await expect(box.locator('.trendPeak')).toHaveCount(1);
+  await expect(box.getByRole('img', { name: /Google Trends for socks/ })).toBeVisible();
+  await box.getByText('See the weekly numbers').click();
+  await expect(box.locator('tbody tr')).toHaveCount(53);
+  await expect(box.locator('tbody tr').last()).toContainText('(so far)');
   expect(await serious(page)).toEqual([]);
 });
 
@@ -78,7 +95,7 @@ test('top 10 products: shown automatically, ranked cards that link to the store'
   await expect(box.locator('.prod').first().locator('img')).toHaveAttribute('src', 'https://img.example/sock.png');
   await expect(box.locator('.prod').nth(1).locator('img')).toHaveCount(0);
   await expect(box.locator('.prod').nth(3)).toContainText('See today’s price');
-  await expect(box.getByRole('link', { name: /Cotton Ankle Socks Pack 1 \(search Amazon\.in/ })).toHaveAttribute('href', /amazon\.in\/s\?k=/);
+  await expect(box.getByRole('link', { name: /Cotton Ankle Socks Pack 1 \(Amazon\.in/ })).toHaveAttribute('href', /amazon\.in\/s\?k=/);
   await expect(box).not.toContainText('web search');
   await expect(box.locator('.prodSrc')).toHaveCount(0);
   expect(await serious(page)).toEqual([]);

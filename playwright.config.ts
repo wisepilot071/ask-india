@@ -21,6 +21,6 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 120_000,
     // Keep keys out of the test server even if a developer has them in .env.local.
-    env: { FREE_SUGGESTIONS: '0', ANTHROPIC_API_KEY: '', GEMINI_API_KEY: '', NEXT_PUBLIC_SUPABASE_URL: '', NEXT_PUBLIC_SUPABASE_ANON_KEY: '', SUPABASE_SERVICE_ROLE_KEY: '' },
+    env: { FREE_SUGGESTIONS: '0', ANTHROPIC_API_KEY: '', GEMINI_API_KEY: '', SERPAPI_API_KEY: '', NEXT_PUBLIC_SUPABASE_URL: '', NEXT_PUBLIC_SUPABASE_ANON_KEY: '', SUPABASE_SERVICE_ROLE_KEY: '' },
   },
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cleanProducts, shoppingProducts } from '@/lib/report/products';
 import { mdToHtml } from '@/lib/markdown';
+import { parseTimeline, trendsGeo } from '@/lib/report/trends';
 
 describe('cleanProducts', () => {
   it('keeps at most 10, drops duplicates and blanks, ranks in order', () => {
@@ -36,6 +37,25 @@ describe('shoppingProducts (Google Shopping India)', () => {
     expect(out[1].image).toBeNull();
     expect(out[1].price).toBeNull();
     expect(out[1].link.url).toBe('https://www.flipkart.com/search?q=Shoe%202');
+  });
+});
+
+describe('Google Trends timeline', () => {
+  it('reads weekly points, clamps 0–100 and keeps the partial week flag', () => {
+    const pts = parseTimeline({ interest_over_time: { timeline_data: [
+      { date: 'Dec 7 – 13, 2025', timestamp: '1765065600', values: [{ query: 'earbuds', extracted_value: 42 }] },
+      { date: 'bad', timestamp: 'x', values: [] },
+      { date: 'Dec 6 – 12, 2026', timestamp: '1796515200', partial_data: true, values: [{ query: 'earbuds', value: '120' }] },
+    ] } }, 'earbuds');
+    expect(pts).toEqual([
+      { t: '2025-12-07T00:00:00.000Z', label: 'Dec 7 – 13, 2025', v: 42 },
+      { t: '2026-12-06T00:00:00.000Z', label: 'Dec 6 – 12, 2026', v: 100, partial: true },
+    ]);
+    expect(parseTimeline({}, 'x')).toEqual([]);
+  });
+  it('maps cities to their state', () => {
+    expect(trendsGeo('Mumbai')).toEqual(['IN-MH', 'Maharashtra']);
+    expect(trendsGeo('All India')).toEqual(['IN', 'India']);
   });
 });
 
