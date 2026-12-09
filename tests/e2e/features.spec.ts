@@ -36,7 +36,19 @@ const PAIN = { status: 'ok', fetchedAt: FETCHED, products: [{ title: 'Jockey soc
   complaints: Array.from({ length: 10 }, (_, i) => ({ rank: i + 1, text: i === 0 ? 'Holes appeared after two washes, very poor quality' : 'Elastic became loose quickly, sample ' + i, topic: i === 0 ? 'Low rating' : 'Durability', stars: i === 0 ? 1 : null,
     product: 'Jockey socks', productLink: 'https://www.amazon.in/dp/B01/', link: i === 1 ? 'https://www.amazon.in/portal/customer-reviews/srp/-/R1' : null, date: null })) };
 
+const SRC = (publisher: string, snippet: string) => ({ title: publisher + ' report', publisher, url: 'https://www.' + publisher.toLowerCase().replace(/\W/g, '') + '.com/india', snippet });
+const MARKET = { status: 'ok', fetchedAt: FETCHED,
+  sector: { name: 'Apparel', query: 'apparel',
+    primary: { source: SRC('IMARC Group', 'India apparel market size reached USD 105.0 Billion in 2024 and is expected to reach USD 190.0 Billion by 2033, a CAGR of 6.5%.'),
+      figures: [{ year: 2024, kind: 'reported', text: 'USD 105.0 Billion', currency: 'USD', value: 105 }, { year: 2033, kind: 'forecast', text: 'USD 190.0 Billion', currency: 'USD', value: 190 }], cagr: { text: '6.5%', value: 6.5 } },
+    others: [{ source: SRC('Statista', 'India apparel revenue USD 98 billion in 2025'), figures: [{ year: 2025, kind: 'reported', text: 'USD 98 billion', currency: 'USD', value: 98 }], cagr: null }],
+    outlook: [{ text: 'Online sales of apparel in India keep growing faster than stores.', source: SRC('IBEF', 'Online apparel sales in India are growing faster than stores.') }],
+    drivers: [{ text: 'Rising incomes in smaller cities lift apparel demand.', source: SRC('IBEF', 'Rising incomes in tier 2 cities lift demand.') }],
+    risks: [], questions: [{ q: 'How big is the Indian apparel market?', a: 'About USD 105 billion in 2024.', source: null }] },
+  industry: { name: 'Socks', query: 'socks', primary: null, others: [], outlook: [], drivers: [], risks: [], questions: [] } };
+
 async function mock(page: Page) {
+  await page.route('**/api/report/market?*', (r) => r.fulfill({ json: MARKET }));
   await page.route('**/api/report/pain-points?*', (r) => r.fulfill({ json: PAIN }));
   await page.route('**/api/report/amazon?*', (r) => r.fulfill({ json: AMZ }));
   await page.route('**/api/report/section?*', (r) => r.fulfill({ json: SECTIONS[new URL(r.request().url()).searchParams.get('kind')!] }));
@@ -78,6 +90,34 @@ test('Google Trends: 12 months for the keyword, busiest week highlighted, number
   await box.getByText('See the weekly numbers').click();
   await expect(box.locator('tbody tr')).toHaveCount(53);
   await expect(box.locator('tbody tr').last()).toContainText('(so far)');
+  expect(await serious(page)).toEqual([]);
+});
+
+test('Market size: sector and industry charts before Trends, Deep insights behind a button, no guesses', async ({ page }) => {
+  await page.goto('/report?q=socks');
+  const box = page.locator('#market');
+  await expect(box.getByRole('heading', { name: 'The market behind “socks”' })).toBeVisible();
+  const ids = await page.locator('main section[id]').evaluateAll((els) => els.map((e) => e.id));
+  expect(ids.indexOf('market')).toBeLessThan(ids.indexOf('trends'));
+  await box.scrollIntoViewIfNeeded();
+  const sector = box.locator('.mkCard.sector');
+  await expect(sector.getByRole('heading', { name: 'Apparel' })).toBeVisible();
+  await expect(sector.locator('.mkStats')).toContainText('Forecast 2033');
+  await expect(sector.locator('.mkStats')).toContainText('$190 bn');
+  await expect(sector.locator('.mkCagr')).toHaveText('6.5%');
+  await expect(sector.locator('.mkBig')).toHaveText('$105 bn');
+  await expect(sector.getByRole('img', { name: /Apparel market in India: USD 105.0 Billion in 2024, USD 190.0 Billion in 2033 \(forecast\)\. Source: IMARC Group\./ })).toBeVisible();
+  await expect(sector.getByRole('link', { name: /IMARC Group/ })).toHaveAttribute('href', 'https://www.imarcgroup.com/india');
+  await expect(box.locator('.mkCard.industry .mkNone')).toContainText('No published India market size');
+  await expect(box.locator('.mkDeep')).toHaveCount(0);
+  const deep = box.getByRole('button', { name: /Deep insights/ });
+  await expect(deep).toHaveAttribute('aria-expanded', 'false');
+  await deep.click();
+  await expect(box.getByRole('button', { name: /Hide deep insights/ })).toHaveAttribute('aria-expanded', 'true');
+  await expect(box.locator('.mkDeep').first()).toContainText('Online sales of apparel in India keep growing');
+  await expect(box.locator('.mkDeep').first()).toContainText('What drives demand');
+  await expect(box.locator('.mkTable')).toContainText('USD 98 billion (2025)');
+  await expect(box.getByText('How big is the Indian apparel market?')).toBeVisible();
   expect(await serious(page)).toEqual([]);
 });
 

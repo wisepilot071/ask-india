@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { amazonProducts, cleanProducts, shoppingProducts } from '@/lib/report/products';
 import { amazonInsights, amazonItems, brandOf, parseBought } from '@/lib/report/amazon';
 import { complaintsFrom } from '@/lib/report/complaints';
+import { cagrIn, estimatesFrom, figuresIn } from '@/lib/report/market';
 import { mdToHtml } from '@/lib/markdown';
 import { parseTimeline, trendsGeo } from '@/lib/report/trends';
 
@@ -123,6 +124,33 @@ describe('Pain points from Amazon reviews', () => {
     expect(r.complaints[0]).toMatchObject({ rank: 1, topic: 'Low rating', stars: 1 });
     expect(r.complaints.find((c) => c.topic === 'Connectivity')!.link).toBeNull();
     expect(r.products.map((p) => p.title)).toEqual(['A', 'B']);
+  });
+});
+
+describe('Market size figures (sector and industry)', () => {
+  it('pulls each money figure with its year, reported or forecast, exactly as written', () => {
+    expect(figuresIn('The India wireless earbuds market size reached USD 1.1 billion in 2025, is projected to reach USD 1.9 billion by 2034 at a CAGR of 5.75% ...'))
+      .toEqual([{ year: 2025, kind: 'reported', text: 'USD 1.1 billion', currency: 'USD', value: 1.1 }, { year: 2034, kind: 'forecast', text: 'USD 1.9 billion', currency: 'USD', value: 1.9 }]);
+    expect(figuresIn('The India true wireless stereo earbuds market generated a revenue of USD 1,730.5 million in 2022 and is expected to reach USD 22,160.5 million by 2030.').map((f) => [f.year, f.value, f.kind]))
+      .toEqual([[2022, 1.7305, 'reported'], [2030, 22.1605, 'forecast']]);
+    expect(figuresIn('India Consumer Electronics Market size was valued at USD 86.49 Bn in 2025 and is projected to reach USD 170.85 Bn by 2035').map((f) => f.text)).toEqual(['USD 86.49 Bn', 'USD 170.85 Bn']);
+    expect(figuresIn('The market is worth ₹1.5 lakh crore in 2024')[0]).toMatchObject({ currency: 'INR', value: 150000, year: 2024 });
+    expect(figuresIn('estimated at 0.5 billion units in 2026')).toEqual([]);
+    expect(figuresIn('valued to increase by USD 15.38 billion')).toEqual([]);
+    expect(cagrIn('grow at a CAGR of 6.05% to reach')).toEqual({ text: '6.05%', value: 6.05 });
+    expect(cagrIn('a 17.6% CAGR. India is')).toEqual({ text: '17.6%', value: 17.6 });
+  });
+  it('keeps India estimates only and puts the most complete one first', () => {
+    const serp = { organic_results: [
+      { title: 'Consumer Electronics Market Size, Share Report', link: 'https://www.grandviewresearch.com/x', source: 'Grand View Research', snippet: 'Consumer electronics market size was valued at $1319.3B in 2025 and is projected to grow to $2074.0B by 2033, at a CAGR of 5.9%' },
+      { title: 'India Consumer Electronics Market', link: 'https://www.custommarketinsights.com/x', source: 'Custom Market Insights', snippet: 'India Consumer Electronics Market size was valued at USD 86.49 Bn in 2025 and is projected to reach USD 170.85 Bn by 2035, growing at a CAGR ...' },
+      { title: 'India Consumer Electronics Market Size', link: 'https://www.imarcgroup.com/x', source: 'IMARC Group', snippet: 'India consumer electronics market size valued USD 95.30 Billion in 2026 and grow at a CAGR of 6.05% to reach USD 164.21 Billion by 2035.' },
+      { title: 'Investment Opportunities', link: 'http://insecure.example/x', source: 'X', snippet: 'India market USD 300 Bn by 2026' },
+    ] };
+    const e = estimatesFrom(serp);
+    expect(e.map((x) => x.source.publisher)).toEqual(['IMARC Group', 'Custom Market Insights']);
+    expect(e[0].cagr?.text).toBe('6.05%');
+    expect(e[0].figures.every((f) => e[0].source.snippet.includes(f.text))).toBe(true);
   });
 });
 

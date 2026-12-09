@@ -19,6 +19,7 @@ import TopicWheel from './TopicWheel';
 import SourceSunburst, { type MapGroup } from './SourceSunburst';
 import TopProducts from './TopProducts';
 import TrendsCard from './TrendsCard';
+import MarketSize from './MarketSize';
 import AmazonSnapshot from './AmazonSnapshot';
 import PainPoints from './PainPoints';
 import { rememberSearch } from '../RecentSearches';
@@ -377,6 +378,7 @@ export default function Report({ query }: { query: ReportQuery }) {
         <Link href={`/sources?q=${encodeURIComponent(query.q)}`} className="entryCard"><span className="mkA" aria-hidden="true">§</span><span><b>Academic sources</b><small>Papers from OpenAlex and Crossref</small></span></Link>
       </nav>
 
+      <MarketSize query={query} />
       <TrendsCard query={query} />
       <AmazonSnapshot query={query} />
       <PainPoints query={query} />
